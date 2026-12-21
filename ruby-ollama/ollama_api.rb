@@ -4,6 +4,7 @@ require 'json'
 class OllamaAPI
   DEFAULT_MODEL = "qwen3:8b"
   EMBED_MODEL = "nomic-embed-text:v1.5"
+  AUDIO_MODEL = "lfm3-audio"
 
   class Error < StandardError; end
 
@@ -57,6 +58,29 @@ class OllamaAPI
     response["embeddings"]
   end
 
+  # Text to speech: https://github.com/ollama/ollama/blob/main/docs/capabilities/speech.mdx
+  # Returns the audio bytes: "wav" (16-bit mono 24 kHz) or "pcm" (the same samples,
+  # no header). Up to 4,096 characters per call. voice: nil is the model's default.
+  def speech(text, model: AUDIO_MODEL, voice: nil, format: "wav")
+    response = HTTParty.post(@api_url + "/v1/audio/speech",
+                             headers: { 'Content-Type' => 'application/json' },
+                             body: { model: model, input: text, voice: voice, response_format: format }.compact.to_json)
+    raise Error, "HTTP #{response.code}: #{response.body}" unless response.success?
+
+    response.body
+  end
+
+  # Speech to text from a WAV file: https://github.com/ollama/ollama/blob/main/docs/capabilities/audio.mdx
+  # language: ISO 639-1 code ("pt"), nil lets the model detect it.
+  def transcribe(path, model: AUDIO_MODEL, language: nil)
+    audio_text("/v1/audio/transcriptions", path, model: model, language: language)
+  end
+
+  # Speech in any language to text in another (to: ISO 639-1 code, default English).
+  def translate(path, to: "en", model: AUDIO_MODEL, language: nil)
+    audio_text("/v1/audio/translations", path, model: model, language: language, to_language: to)
+  end
+
   def list_models
     HTTParty.get(@api_url + "/api/tags")
   end
@@ -70,6 +94,16 @@ class OllamaAPI
   end
 
   private
+
+  def audio_text(path, file, **fields)
+    response = File.open(file, "rb") do |io|
+      HTTParty.post(@api_url + path, multipart: true,
+                                     body: { file: io, response_format: "json", **fields }.compact)
+    end
+    raise Error, "HTTP #{response.code}: #{response.body}" unless response.success?
+
+    JSON.parse(response.body)["text"]
+  end
 
   def post(path, params, &block)
     params = params.compact # think: nil / options: nil are left out

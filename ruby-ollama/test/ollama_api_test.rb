@@ -113,6 +113,15 @@ class OllamaAPITest < Minitest::Test
     assert_raises(OllamaAPI::Error) { @api.embed("a") }
   end
 
+  def test_speech_raises_on_unknown_voice
+    @fake = replace("/v1/audio/speech" => [400, { error: { message: "unknown voice" } }.to_json])
+
+    error = assert_raises(OllamaAPI::Error) { @api.speech("Oi", voice: "Nope") }
+    assert_match(/400.*unknown voice/, error.message)
+    assert_equal({ "model" => "lfm3-audio", "input" => "Oi", "voice" => "Nope", "response_format" => "wav" },
+                 @fake.requests.last.body)
+  end
+
   def test_ollama_host_env
     {
       nil => "http://localhost:11434",
