@@ -197,6 +197,9 @@ api.ask("Why is the sky blue?")["response"]
 api.chat([{ role: "user", content: "Hi!" }])["message"]["content"]
 api.ask("What is 17 * 23?", think: true)["thinking"] # reasoning models only
 api.list_models
+api.ask("Hi", system: "Answer like a pirate.")
+api.ask("List 3 colors", format: { type: "array", items: { type: "string" } }) # structured output
+api.embed(["first text", "second text"])                          # one vector per text
 
 # streaming: pass a block, each piece is printed as it arrives
 api.ask("Tell me a short story") { |chunk| print chunk["response"] }
@@ -207,8 +210,14 @@ Tests (they use a fake Ollama, no GPU needed):
 
 ```bash
 cd ruby-ollama
-bundle exec ruby test/ollama_api_test.rb
+bundle exec ruby test/all.rb
 ```
+
+The client uses `OLLAMA_HOST` (`host:port`), like the `ollama` CLI, when it is set.
+
+# Examples by task
+
+[`examples/`](examples/README.md) has one folder per kind of task, with the models that fit a 6–8 GB laptop GPU, their settings and Ruby scripts to try them: `bin/example hello.rb`.
 
 The GitHub Actions CI (`.github/workflows/ci.yml`) runs these tests and checks the compose files and `bin/setup`.
 

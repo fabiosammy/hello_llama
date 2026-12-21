@@ -17,7 +17,7 @@ jobs:
         with:
           working-directory: ruby-ollama # reads .ruby-version
           bundler-cache: true
-      - run: bundle exec ruby test/ollama_api_test.rb
+      - run: bundle exec ruby test/all.rb
 
   compose:
     runs-on: ubuntu-latest
@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: bin/setup
         run: |
-          shellcheck bin/setup
+          shellcheck bin/setup bin/example
           for gpu in cpu amd nvidia; do bin/setup "$gpu"; done
           grep -qE '^WEBUI_SECRET_KEY=[0-9a-f]{64}$' .env
           rm .env
