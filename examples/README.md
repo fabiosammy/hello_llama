@@ -12,6 +12,7 @@ settings for that task, and Ruby scripts to try it.
 | Essay (ENEM *redação*, in Portuguese): topics and grading on the 5 competencies | [`redacao/`](redacao/README.md) | `gemma4:e4b` (8 GB) / `gemma4:e2b` (6 GB) | 6.6 / 4.6 GB |
 | Audio: speech, transcription, translation, a narrated podcast | [`audio/`](audio/README.md) | `lfm3-audio` | 1.7 GB |
 | Images: text to image, prompt expansion | [`image/`](image/README.md) | Z-Image-Turbo int8 on ComfyUI | 6.2 GB (+5.6 GB encoder, swapped) |
+| Video: short text-to-video clips | [`video/`](video/README.md) | Wan 2.1 T2V 1.3B on ComfyUI | 2.8 GB (+6.7 GB encoder, swapped) |
 
 ## Running
 
