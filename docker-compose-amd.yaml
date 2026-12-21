@@ -1,6 +1,6 @@
 services:
   ollama:
-    image: ollama/ollama:0.3.10-rocm
+    image: ollama/ollama:0.40.25-rocm
     environment:
       - 'HSA_OVERRIDE_GFX_VERSION=10.3.0'
     ports:
@@ -12,7 +12,7 @@ services:
       - /dev/dri:/dev/dri
 
   webui:
-    image: ghcr.io/open-webui/open-webui:v0.3.21
+    image: ghcr.io/open-webui/open-webui:v0.14.3
     depends_on:
       - ollama
     environment:

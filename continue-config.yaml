@@ -1,0 +1,29 @@
+# Continue config (YAML format; config.json is deprecated).
+# Copy to ~/.continue/config.yaml
+name: Local Ollama
+version: 1.0.0
+schema: v1
+
+models:
+  - name: Ollama
+    provider: ollama
+    model: AUTODETECT
+    apiBase: http://localhost:11434
+    roles:
+      - chat
+      - edit
+      - apply
+
+  - name: Qwen2.5-Coder 1.5B
+    provider: ollama
+    model: qwen2.5-coder:1.5b-base
+    apiBase: http://localhost:11434
+    roles:
+      - autocomplete
+
+  - name: Nomic Embed
+    provider: ollama
+    model: nomic-embed-text:v1.5
+    apiBase: http://localhost:11434
+    roles:
+      - embed
