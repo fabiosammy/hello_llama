@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Creates/updates .env: WEBUI_SECRET_KEY (only when empty) and COMPOSE_FILE for the GPU.
+# Usage: bin/setup [amd|nvidia|cpu]   (no argument: detect the GPU)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+gpu="${1:-}"
+if [ -z "$gpu" ]; then
+  if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1; then
+    gpu=nvidia
+  elif [ -e /dev/kfd ]; then
+    gpu=amd
+  else
+    gpu=cpu
+  fi
+  echo "Detected: $gpu (pass amd, nvidia or cpu to choose)"
+fi
+
+case "$gpu" in
+  amd)    compose_file="docker-compose.yaml:docker-compose-amd.yaml" ;;
+  nvidia) compose_file="docker-compose.yaml:docker-compose-nvidia.yaml" ;;
+  cpu)    compose_file="docker-compose.yaml" ;;
+  *) echo "Unknown option: $gpu (use amd, nvidia or cpu)" >&2; exit 1 ;;
+esac
+
+[ -f .env ] || cp .env.example .env
+
+# set_var NAME VALUE: replaces the line NAME=..., or appends it
+set_var() {
+  if grep -q "^$1=" .env; then
+    sed -i "s|^$1=.*|$1=$2|" .env
+  else
+    echo "$1=$2" >> .env
+  fi
+}
+
+if ! grep -qE '^WEBUI_SECRET_KEY=.+' .env; then
+  set_var WEBUI_SECRET_KEY "$(openssl rand -hex 32)"
+  echo "WEBUI_SECRET_KEY: generated"
+else
+  echo "WEBUI_SECRET_KEY: kept"
+fi
+
+set_var COMPOSE_FILE "$compose_file"
+echo "COMPOSE_FILE=$compose_file"
+echo "Now run: docker compose up"

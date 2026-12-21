@@ -15,8 +15,12 @@ Take a look on the presentation about this project:
 
 # Installing
 
-- For Nvidia use the `docker-compose-nvidia.yaml`
-- For AMD use the `docker-compose-amd.yaml`
+`docker-compose.yaml` runs everything on the CPU (slow, but works anywhere). For a GPU, an override file goes on top of it:
+
+- For NVIDIA: `docker-compose-nvidia.yaml` (prepare the environment below first)
+- For AMD: `docker-compose-amd.yaml` (ROCm; for a card other than an RDNA2 like the RX 6600M, set `HSA_OVERRIDE_GFX_VERSION` in `.env`)
+
+`bin/setup` detects the GPU and writes the choice (`COMPOSE_FILE`) to `.env`, so every command below is just `docker compose ...`.
 
 <img src="https://upload.wikimedia.org/wikipedia/sco/thumb/2/21/Nvidia_logo.svg/351px-Nvidia_logo.svg.png?20150924223142" width="50" heigth="50"> If you use NVIDIA, prepare your environment:
 
@@ -65,23 +69,24 @@ more about it: https://github.com/ollama/ollama/issues/6840
 
 Now you can run the project
 
-First, create the `.env` file with the Open WebUI secret key (it signs the logins, so it must not change between restarts):
+First, create the `.env` file: it picks the compose files for your GPU and generates the Open WebUI secret key (it signs the logins, so it must not change between restarts):
 
 ```bash
-cp .env.example .env
-sed -i "s/^WEBUI_SECRET_KEY=.*/WEBUI_SECRET_KEY=$(openssl rand -hex 32)/" .env
+bin/setup          # detects the GPU; or: bin/setup amd | nvidia | cpu
 ```
+
+Running it again keeps the key and only updates the GPU choice.
 
 Then, spin up the services, ollama and open-webui:
 
 ```bash
-docker compose -f <the corresponding gpu file> up
+docker compose up
 ```
 
 Now, in a new terminal, connect to the ollama container, and then download the models that you need, we recommend the combination below:
 
 ```
-docker compose -f <the corresponding gpu file> exec ollama bash
+docker compose exec ollama bash
 ollama pull qwen3:8b
 ollama pull qwen2.5-coder:1.5b-base
 ollama pull nomic-embed-text:v1.5
@@ -104,7 +109,7 @@ You can grab more information about the continue integration with ollama [here](
 The openai breaker, easy:
 
 ```bash
-docker compose -f <the corresponding gpu file> exec ollama bash
+docker compose exec ollama bash
 ollama pull deepseek-r1:8b
 exit
 ```
@@ -112,7 +117,7 @@ exit
 The continue will list the new model in the vscode. Or you could just try it our in the container
 
 ```bash
-docker compose -f <the corresponding gpu file> exec ollama bash
+docker compose exec ollama bash
 ollama run deepseek-r1:8b
 >>> Send a message (/? for help)
 >>> Hey, can you give me a ruby example on how to interact with the ollama api?
@@ -144,10 +149,10 @@ api.list_models
 Before changing the image versions, back up the data folders, Open WebUI migrates its database on start:
 
 ```bash
-docker compose -f <the corresponding gpu file> down
+docker compose down
 cp -a webui webui.bak
-docker compose -f <the corresponding gpu file> pull
-docker compose -f <the corresponding gpu file> up
+docker compose pull
+docker compose up
 ```
 
 The downloaded models (`ollama/`) are kept between versions.
@@ -170,5 +175,5 @@ Read the release notes before merging an Open WebUI upgrade, and follow the "Upg
 
 # TODO:
 
-* Create a script to generate a docker compose based on the host's hardware.
+* Detect the AMD GFX version for `HSA_OVERRIDE_GFX_VERSION` in `bin/setup` (today it assumes RDNA2).
 
