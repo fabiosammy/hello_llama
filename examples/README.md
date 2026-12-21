@@ -6,6 +6,7 @@ settings for that task, and Ruby scripts to try it.
 
 | Category | Folder | Models | Memory |
 |----------|--------|--------|--------|
+| Code: review, commit messages | [`code/`](code/README.md) | `qwen2.5-coder:7b` | 4.7 GB |
 
 ## Running
 
