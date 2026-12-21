@@ -37,3 +37,6 @@ jobs:
           docker compose -f docker-compose.yaml -f docker-compose-amd.yaml config -q
           docker compose -f docker-compose.yaml -f docker-compose-nvidia.yaml config -q
           docker compose -f docker-compose.yaml -f docker-compose-amd.yaml config --images | grep -x 'ollama/ollama:0.40.25-rocm'
+          # the AMD override adds its env var without dropping the base one
+          docker compose -f docker-compose.yaml -f docker-compose-amd.yaml config | grep -q 'OLLAMA_CONTEXT_LENGTH'
+          docker compose -f docker-compose.yaml -f docker-compose-amd.yaml config | grep -q 'HSA_OVERRIDE_GFX_VERSION: 10.3.0'

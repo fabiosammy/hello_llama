@@ -115,6 +115,25 @@ class OllamaAPITest < Minitest::Test
     assert_equal "out of memory", error.message
   end
 
+  def test_options_think_level_and_images_are_sent
+    @fake = replace("/api/chat" => [200, { message: { content: "ok" }, done: true }.to_json])
+
+    @api.chat([{ role: "user", content: "Hi", images: ["aW1n"] }],
+              model: "muse-glimmer-1.5", think: "low", options: { num_ctx: 32_768 })
+    body = @fake.requests.last[2]
+    assert_equal "low", body["think"]
+    assert_equal({ "num_ctx" => 32_768 }, body["options"])
+    assert_equal ["aW1n"], body["messages"].first["images"]
+  end
+
+  def test_think_nil_and_no_options_are_left_out
+    @fake = replace("/api/generate" => [200, { response: "ok", done: true }.to_json])
+
+    @api.ask("Hi", think: nil)
+    refute_includes @fake.requests.last[2].keys, "think"
+    refute_includes @fake.requests.last[2].keys, "options"
+  end
+
   def test_get_endpoints
     assert_equal ["qwen3:8b"], @api.list_models["models"].map { |m| m["name"] }
     assert_equal [], @api.running_models["models"]

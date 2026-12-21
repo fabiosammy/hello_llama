@@ -4,6 +4,9 @@
 services:
   ollama:
     image: ollama/ollama:0.40.25
+    environment:
+      # Default context size (tokens). Empty: Ollama picks 4k/32k/256k by VRAM.
+      - 'OLLAMA_CONTEXT_LENGTH=${OLLAMA_CONTEXT_LENGTH:-}'
     ports:
       - 127.0.0.1:11434:11434
     volumes:

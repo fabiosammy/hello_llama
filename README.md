@@ -126,6 +126,32 @@ ollama run deepseek-r1:8b
 exit
 ```
 
+# Muse Glimmer 1.5 (a big model)
+
+[Muse Glimmer 1.5](https://ollama.com/library/muse-glimmer-1.5) is Meta's open model (Apache 2.0) for coding and agents: 30B parameters, image input, tool calling, reasoning effort levels (`low`, `medium`, `high`, `xhigh` by default) and up to 1M tokens of context. It needs Ollama `0.40.25` or newer.
+
+It is made for a **24 GB GPU or a 32 GB Mac** (19 GB download). On the 6–8 GB laptop GPUs it still runs, with Ollama splitting it between GPU and CPU, but it needs about 24 GB of RAM + VRAM and it is dense (all 30B parameters work on every token), so expect a few tokens per second.
+
+```bash
+docker compose exec ollama ollama pull muse-glimmer-1.5
+docker compose exec ollama ollama run muse-glimmer-1.5 --verbose   # prints the tokens/s
+docker compose exec ollama ollama ps                               # how much went to the GPU
+```
+
+In Open WebUI pick it on the model list (you can attach screenshots); in Continue it shows up through `AUTODETECT` (keep the small coder model for autocomplete). From Ruby:
+
+```ruby
+require "base64"
+api = OllamaAPI.new
+api.chat([{ role: "user", content: "Explain this error",
+            images: [Base64.strict_encode64(File.binread("error.png"))] }],
+         model: "muse-glimmer-1.5", think: "low", options: { num_ctx: 32_768 }) do |chunk|
+  print chunk["message"]["content"]
+end
+```
+
+**Context size.** Ollama uses 4k tokens by default below 24 GB of VRAM, short for code. Raise it per request (`options: { num_ctx: 32_768 }`, or `/set parameter num_ctx 32768` in `ollama run`) or for every model with `OLLAMA_CONTEXT_LENGTH` in `.env` (then `docker compose up -d`). Each token of context costs this model roughly 13 KB of memory (estimate from its config, f16 cache): 32k ≈ 0.4 GB, 128k ≈ 1.7 GB, the full 1M ≈ 14 GB.
+
 # Ruby example
 
 The `ruby-ollama` folder has a tiny client for the Ollama API (Ruby 4, see `.ruby-version`):
