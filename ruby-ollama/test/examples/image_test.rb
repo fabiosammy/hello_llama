@@ -27,12 +27,12 @@ class ImageExamplesTest < Minitest::Test
 
   def test_generates_with_prompt_size_and_seed
     Dir.mktmpdir do |dir|
-      out, err, status, requests = run_example('image/gerar_imagem.rb', '--tamanho', '768', '--seed', '42',
+      out, err, status, requests = run_example('image/generate_image.rb', '--size', '768', '--seed', '42',
                                                'a red bicycle', chdir: dir, responses: comfy(DONE))
 
       assert status.success?, err
-      assert_includes out, 'Saved imagem-42.png'
-      assert_equal PNG, File.binread(File.join(dir, 'imagem-42.png'))
+      assert_includes out, 'Saved image-42.png'
+      assert_equal PNG, File.binread(File.join(dir, 'image-42.png'))
       workflow = requests.first.body['prompt']
       assert_equal 'a red bicycle', workflow['27']['inputs']['text']
       assert_equal [768, 768], workflow['13']['inputs'].values_at('width', 'height')
@@ -47,20 +47,20 @@ class ImageExamplesTest < Minitest::Test
   def test_expand_asks_ollama_for_the_prompt_first
     Dir.mktmpdir do |dir|
       responses = comfy(DONE).merge('/api/generate' => [200, { response: ' An orange cat in a spacesuit. ', done: true }.to_json])
-      out, err, status, requests = run_example('image/gerar_imagem.rb', '--expandir', '--seed', '1', 'um gato astronauta',
+      out, err, status, requests = run_example('image/generate_image.rb', '--expand', '--seed', '1', 'an astronaut cat',
                                                chdir: dir, responses: responses)
 
       assert status.success?, err
       assert_includes out, 'Prompt: An orange cat in a spacesuit.'
-      assert_equal 'um gato astronauta', requests.first.body['prompt']
+      assert_equal 'an astronaut cat', requests.first.body['prompt']
       assert_equal 0, requests.first.body['keep_alive']
       assert_equal 'An orange cat in a spacesuit.', requests[1].body['prompt']['27']['inputs']['text']
     end
   end
 
-  def test_manter_keeps_the_models_loaded
+  def test_keep_keeps_the_models_loaded
     Dir.mktmpdir do |dir|
-      _out, err, status, requests = run_example('image/gerar_imagem.rb', '--manter', 'x', chdir: dir, responses: comfy(DONE))
+      _out, err, status, requests = run_example('image/generate_image.rb', '--keep', 'x', chdir: dir, responses: comfy(DONE))
 
       assert status.success?, err
       refute(requests.any? { |r| r.path == '/free' })
@@ -70,10 +70,10 @@ class ImageExamplesTest < Minitest::Test
   def test_a_failed_free_does_not_lose_the_image
     responses = comfy(DONE).merge('POST /free' => [500, 'oops'])
     Dir.mktmpdir do |dir|
-      out, err, status, = run_example('image/gerar_imagem.rb', '--seed', '3', 'x', chdir: dir, responses: responses)
+      out, err, status, = run_example('image/generate_image.rb', '--seed', '3', 'x', chdir: dir, responses: responses)
 
       assert status.success?, err
-      assert_includes out, 'Saved imagem-3.png'
+      assert_includes out, 'Saved image-3.png'
     end
   end
 
@@ -82,7 +82,7 @@ class ImageExamplesTest < Minitest::Test
                          messages: [['execution_error', { node_type: 'UNETLoader', exception_message: 'file not found' }]] },
                outputs: {} }
     Dir.mktmpdir do |dir|
-      _out, err, status, requests = run_example('image/gerar_imagem.rb', 'x', chdir: dir, responses: comfy(failed))
+      _out, err, status, requests = run_example('image/generate_image.rb', 'x', chdir: dir, responses: comfy(failed))
 
       refute status.success?
       assert_match(/ComfyUI failed: UNETLoader: file not found/, err)

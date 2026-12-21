@@ -5,7 +5,7 @@
 | 8 GB | `gemma4:e4b` | 6.6 GB |
 | 6 GB | `gemma4:e2b` (change the `FROM` of the Modelfile) | 4.6 GB |
 
-Gemma 4 writes good Portuguese for its size. The settings are in
+Gemma 4 writes well for its size, in many languages. The settings are in
 [`models/storyteller.Modelfile`](../../models/storyteller.Modelfile):
 temperature 1 (varied prose; for fiction a low temperature makes it repetitive),
 16k of context, and a narrator system prompt that ends each scene with three options.
@@ -17,7 +17,7 @@ docker compose exec ollama ollama pull gemma4:e4b
 ## Scripts
 
 ```bash
-bin/example fantasy/world.rb "uma cidade construída nas costas de uma tartaruga gigante"
+bin/example fantasy/world.rb "a city built on the back of a giant turtle"
 bin/example fantasy/adventure.rb
 ```
 
@@ -34,7 +34,7 @@ bin/example fantasy/adventure.rb
 docker compose exec ollama ollama create storyteller -f /models/storyteller.Modelfile
 ```
 
-Pick `storyteller` and write "Comece a aventura".
+Pick `storyteller` and write "Start the adventure".
 
 ## Tips
 

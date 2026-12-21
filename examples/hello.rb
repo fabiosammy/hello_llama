@@ -6,7 +6,7 @@ api = OllamaAPI.new
 puts "Ollama #{api.version['version']}"
 puts "Models: #{api.list_models['models'].map { |m| m['name'] }.join(', ')}"
 
-question = ARGV.first || "Diga olá em uma frase curta."
+question = ARGV.first || "Say hello in one short sentence."
 puts "\n> #{question}\n\n"
 api.ask(question) { |chunk| print chunk["response"] }
 puts

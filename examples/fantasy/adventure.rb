@@ -1,5 +1,5 @@
 # Interactive choose-your-own-adventure: the model narrates a scene and offers
-# three options; type a number or your own action ("sair" to stop). Uses
+# three options; type a number or your own action ("quit" to stop). Uses
 # world.json from world.rb when it exists.  bin/example fantasy/adventure.rb
 require "json"
 require_relative "../../ruby-ollama/ollama_api"
@@ -9,8 +9,8 @@ KEEP_TURNS = 8 # older scenes are dropped, so the context (and memory) stays sma
 
 storyteller = Modelfile.load("storyteller")
 api = OllamaAPI.new
-setting = File.exist?("world.json") ? "Use este mundo:\n#{File.read('world.json')}" : "Invente um mundo de fantasia original."
-opening = { role: "user", content: "#{setting}\n\nComece a aventura com a primeira cena." }
+setting = File.exist?("world.json") ? "Use this world:\n#{File.read('world.json')}" : "Invent an original fantasy world."
+opening = { role: "user", content: "#{setting}\n\nStart the adventure with the first scene." }
 history = []
 
 loop do
@@ -25,9 +25,9 @@ loop do
 
   print "\n\n> "
   action = $stdin.gets&.strip
-  break if action.nil? || action.empty? || action.casecmp?("sair")
+  break if action.nil? || action.empty? || action.casecmp?("quit")
 
-  history << { role: "user", content: action.match?(/\A[1-3]\z/) ? "Escolho a opção #{action}." : action }
+  history << { role: "user", content: action.match?(/\A[1-3]\z/) ? "I choose option #{action}." : action }
   puts
 end
-puts "\nFim da aventura."
+puts "\nThe end."

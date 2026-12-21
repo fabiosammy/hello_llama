@@ -33,9 +33,9 @@ recommendation for RDNA2 cards like the RX 6600M) and `cpu` without a GPU
 
 Ollama keeps a model in GPU memory for 5 minutes after using it, and ComfyUI
 keeps its models until told otherwise: on an 8 GB card they do not fit
-together. So `--expandir` asks Ollama to unload the text model right after
+together. So `--expand` asks Ollama to unload the text model right after
 writing the prompt (`keep_alive: 0`), and the script asks ComfyUI to unload its
-models after saving the image (`POST /free`). `--manter` skips the second step
+models after saving the image (`POST /free`). `--keep` skips the second step
 when you are generating many images in a row and not using Ollama meanwhile.
 A chat open in Open WebUI also holds a model: `docker compose exec ollama ollama ps`
 shows what is loaded and `ollama stop <model>` frees it.
@@ -43,16 +43,16 @@ shows what is loaded and `ollama stop <model>` frees it.
 ## Script
 
 ```bash
-bin/example image/gerar_imagem.rb "a lighthouse on a cliff at sunset, watercolor"
-bin/example image/gerar_imagem.rb --expandir "um gato astronauta"     # qwen3:8b writes the detailed prompt
-bin/example image/gerar_imagem.rb --tamanho 768 --seed 42 "a red bicycle in the rain"
+bin/example image/generate_image.rb "a lighthouse on a cliff at sunset, watercolor"
+bin/example image/generate_image.rb --expand "an astronaut cat"     # qwen3:8b writes the detailed prompt
+bin/example image/generate_image.rb --size 768 --seed 42 "a red bicycle in the rain"
 ```
 
 The workflow is [`workflows/z_image_turbo_int8.json`](workflows/z_image_turbo_int8.json)
 in ComfyUI's API format; the script changes the prompt (node 27), the size
 (13) and the seed (3), queues it with [`lib/comfyui.rb`](../lib/comfyui.rb)
 (`POST /prompt`, waits on `/history`, downloads from `/view`) and saves
-`imagem-<seed>.png`. `--expandir` is the trick for small image models: they
+`image-<seed>.png`. `--expand` is the trick for small image models: they
 follow long, concrete prompts much better than short ideas, and a text model
 writes those well.
 

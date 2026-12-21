@@ -14,7 +14,7 @@ docker compose exec ollama ollama pull qwen2.5-coder:7b
 ## Scripts
 
 ```bash
-bin/example code/review.rb ruby-ollama/ollama_api.rb   # streamed review, in Portuguese
+bin/example code/review.rb ruby-ollama/ollama_api.rb   # streamed review
 git add -p && bin/example code/commit_message.rb       # commit message for the staged diff
 ```
 

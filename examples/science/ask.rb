@@ -21,8 +21,8 @@ best = index["chunks"].max_by(TOP) { |chunk| cosine(query, chunk["vector"]) }
 
 sources = best.each_with_index.map { |chunk, i| "[#{i + 1}] (#{chunk['source']})\n#{chunk['text']}" }.join("\n\n")
 writer = Modelfile.load("science-writer")
-prompt = "Fontes:\n\n#{sources}\n\nPergunta: #{question}"
+prompt = "Sources:\n\n#{sources}\n\nQuestion: #{question}"
 api.chat(writer.messages({ role: "user", content: prompt }), model: writer.from, options: writer.options) do |chunk|
   print chunk["message"]["content"]
 end
-puts "", "", "Fontes:", best.each_with_index.map { |chunk, i| "[#{i + 1}] #{chunk['source']}" }
+puts "", "", "Sources:", best.each_with_index.map { |chunk, i| "[#{i + 1}] #{chunk['source']}" }

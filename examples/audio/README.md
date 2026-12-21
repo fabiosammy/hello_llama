@@ -2,7 +2,7 @@
 
 | Use | Model | Size |
 |-----|-------|------|
-| Text to speech, speech to text, speech translation (18 languages, Portuguese included) | `lfm3-audio` | 1.7 GB |
+| Text to speech, speech to text, speech translation (18 languages) | `lfm3-audio` | 1.7 GB |
 | Writing the podcast script | `qwen3:8b` | 5.2 GB |
 
 [LFM3-Audio-2B](https://ollama.com/library/lfm3-audio) (Liquid AI, [LFM Open
@@ -18,16 +18,16 @@ docker compose exec ollama ollama show lfm3-audio    # capabilities: audio, spee
 ## Scripts
 
 ```bash
-bin/example audio/falar.rb "Olá! Este áudio foi gerado no meu notebook."      # -> fala.wav
-bin/example audio/transcrever.rb fala.wav pt                                     # and back to text
-bin/example audio/transcrever.rb fala.wav --para=en                              # translated to English
-bin/example audio/podcast.rb "a história do café no Brasil"                      # -> podcast.wav
+bin/example audio/speak.rb "Hello! This audio was made on my laptop."   # -> speech.wav
+bin/example audio/transcribe.rb speech.wav en                             # and back to text
+bin/example audio/transcribe.rb meeting.wav --to=en                       # any language, translated to English
+bin/example audio/podcast.rb "the history of coffee"                      # -> podcast.wav
 ```
 
-- `falar.rb` uses `/v1/audio/speech`. The API takes up to 4,096 characters per
+- `speak.rb` uses `/v1/audio/speech`. The API takes up to 4,096 characters per
   request, so [`lib/speech.rb`](../lib/speech.rb) splits long texts at sentences,
   asks for raw PCM and writes one WAV (16-bit mono 24 kHz) with the pieces.
-- `transcrever.rb` uploads a **WAV** to `/v1/audio/transcriptions` (or
+- `transcribe.rb` uploads a **WAV** to `/v1/audio/transcriptions` (or
   `/v1/audio/translations`). Other formats: `ffmpeg -i in.mp3 -ar 16000 -ac 1 in.wav`.
   Long recordings are split at pauses by Ollama itself.
 - `podcast.rb` chains two models: `qwen3:8b` writes a one-minute script for
@@ -37,9 +37,9 @@ From Ruby, directly:
 
 ```ruby
 api = OllamaAPI.new
-File.binwrite("oi.wav", api.speech("Oi, tudo bem?"))
-api.transcribe("oi.wav", language: "pt")
-api.translate("oi.wav", to: "en")
+File.binwrite("hi.wav", api.speech("Hi, how are you?"))
+api.transcribe("hi.wav", language: "en")
+api.translate("hi.wav", to: "es")
 ```
 
 ## In Open WebUI
@@ -58,5 +58,5 @@ Settings → Audio* (environment names in parentheses):
 
 Nothing here ran against the real model (no GPU in the environment where it
 was written): the scripts are tested against a fake Ollama. To confirm on the
-laptop: that Portuguese text comes out in a Portuguese voice, and the Open WebUI
-settings above.
+laptop: that text in other languages comes out in a matching voice, and the
+Open WebUI settings above.

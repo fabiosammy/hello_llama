@@ -10,7 +10,7 @@ class OllamaAPITest < Minitest::Test
   ].map(&:to_json).join("\n") + "\n"
 
   CHAT_STREAM = [
-    { message: { role: "assistant", content: "O" }, done: false },
+    { message: { role: "assistant", content: "H" }, done: false },
     { message: { role: "assistant", content: "i" }, done: true }
   ].map(&:to_json).join("\n") # no final newline
 
@@ -49,11 +49,11 @@ class OllamaAPITest < Minitest::Test
 
   def test_chat_streams_and_handles_a_last_line_without_newline
     text = +""
-    @api.chat([{ role: "user", content: "Oi" }], think: true) { |chunk| text << chunk["message"]["content"] }
+    @api.chat([{ role: "user", content: "Hi" }], think: true) { |chunk| text << chunk["message"]["content"] }
 
-    assert_equal "Oi", text
+    assert_equal "Hi", text
     body = @fake.requests.last.body
-    assert_equal [{ "role" => "user", "content" => "Oi" }], body["messages"]
+    assert_equal [{ "role" => "user", "content" => "Hi" }], body["messages"]
     assert_equal true, body["think"]
   end
 
@@ -116,9 +116,9 @@ class OllamaAPITest < Minitest::Test
   def test_speech_raises_on_unknown_voice
     @fake = replace("/v1/audio/speech" => [400, { error: { message: "unknown voice" } }.to_json])
 
-    error = assert_raises(OllamaAPI::Error) { @api.speech("Oi", voice: "Nope") }
+    error = assert_raises(OllamaAPI::Error) { @api.speech("Hi", voice: "Nope") }
     assert_match(/400.*unknown voice/, error.message)
-    assert_equal({ "model" => "lfm3-audio", "input" => "Oi", "voice" => "Nope", "response_format" => "wav" },
+    assert_equal({ "model" => "lfm3-audio", "input" => "Hi", "voice" => "Nope", "response_format" => "wav" },
                  @fake.requests.last.body)
   end
 

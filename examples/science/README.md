@@ -18,8 +18,8 @@ with citations, and asks it to say what is missing instead of guessing.
 
 ```bash
 bin/example science/index.rb                          # the sample sources/ (quantization, K/V cache, MoE)
-bin/example science/ask.rb "Por que um modelo MoE roda melhor na CPU?"
-bin/example science/ask.rb "Quem inventou a quantização?"   # not in the sources: it should say so
+bin/example science/ask.rb "Why does a MoE model run better on the CPU?"
+bin/example science/ask.rb "Who invented quantization?"   # not in the sources: it should say so
 
 bin/example science/index.rb ~/my-notes                # your own .md / .txt files
 ```
