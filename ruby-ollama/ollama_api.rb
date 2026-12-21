@@ -4,6 +4,8 @@ require 'json'
 class OllamaAPI
   DEFAULT_MODEL = "qwen3:8b"
 
+  class Error < StandardError; end
+
   def initialize(host: 'localhost', port: 11434)
     @host = host
     @port = port
@@ -13,14 +15,20 @@ class OllamaAPI
   # https://github.com/ollama/ollama/blob/main/docs/api.md#generate-a-completion
   # think: true makes reasoning models (qwen3, deepseek-r1, ...) return their
   # reasoning in the "thinking" field, apart from the "response".
-  def ask(prompt, model: DEFAULT_MODEL, stream: false, think: false)
-    post("/api/generate", model: model, prompt: prompt, stream: stream, think: think)
+  #
+  # With a block, the answer is streamed: each chunk (a Hash, the text in
+  # chunk["response"]) is yielded as it arrives, and the last one (with the
+  # stats, done: true) is returned.
+  #   api.ask("Tell me a joke") { |chunk| print chunk["response"] }
+  def ask(prompt, model: DEFAULT_MODEL, stream: block_given?, think: false, &block)
+    post("/api/generate", { model: model, prompt: prompt, stream: stream, think: think }, &block)
   end
 
   # https://github.com/ollama/ollama/blob/main/docs/api.md#generate-a-chat-completion
   # messages: [{ role: "user", content: "Hi" }, ...]; the reply is in ["message"]["content"].
-  def chat(messages, model: DEFAULT_MODEL, stream: false, think: false)
-    post("/api/chat", model: model, messages: messages, stream: stream, think: think)
+  # Streams like #ask when given a block (the text in chunk["message"]["content"]).
+  def chat(messages, model: DEFAULT_MODEL, stream: block_given?, think: false, &block)
+    post("/api/chat", { model: model, messages: messages, stream: stream, think: think }, &block)
   end
 
   def list_models
@@ -37,11 +45,43 @@ class OllamaAPI
 
   private
 
-  def post(path, params)
-    HTTParty.post(
-      @api_url + path,
+  def post(path, params, &block)
+    options = {
       headers: { 'Content-Type' => 'application/json' },
       body: params.to_json
-    )
+    }
+    return HTTParty.post(@api_url + path, options) unless params[:stream]
+
+    stream(path, options, &block)
+  end
+
+  # Ollama streams one JSON object per line (NDJSON), but the HTTP fragments
+  # can cut a line anywhere: keep the rest in a buffer until its newline.
+  def stream(path, options)
+    buffer = +""
+    last = nil
+    HTTParty.post(@api_url + path, options.merge(stream_body: true)) do |fragment|
+      buffer << fragment
+      raise Error, "HTTP #{fragment.code}: #{buffer}" if fragment.code >= 400
+
+      while (line = buffer.slice!(/\A.*\n/))
+        next if line.strip.empty?
+
+        last = parse_chunk(line)
+        yield last if block_given?
+      end
+    end
+    unless buffer.strip.empty?
+      last = parse_chunk(buffer)
+      yield last if block_given?
+    end
+    last
+  end
+
+  def parse_chunk(line)
+    chunk = JSON.parse(line)
+    raise Error, chunk["error"] if chunk["error"]
+
+    chunk
   end
 end

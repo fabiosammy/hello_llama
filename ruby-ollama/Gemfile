@@ -1,3 +1,7 @@
 source "https://rubygems.org"
 
 gem 'httparty', '~> 0.25.1'
+
+group :test do
+  gem 'minitest', '~> 6.1'
+end

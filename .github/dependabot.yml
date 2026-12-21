@@ -16,3 +16,8 @@ updates:
     groups:
       gems:
         patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
