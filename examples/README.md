@@ -8,6 +8,7 @@ settings for that task, and Ruby scripts to try it.
 |----------|--------|--------|--------|
 | Code: review, commit messages | [`code/`](code/README.md) | `qwen2.5-coder:7b` | 4.7 GB |
 | Fantasy fiction: worlds, interactive adventure | [`fantasy/`](fantasy/README.md) | `gemma4:e4b` (8 GB) / `gemma4:e2b` (6 GB) | 6.6 / 4.6 GB |
+| Scientific text: answers grounded on your sources, with citations | [`science/`](science/README.md) | `qwen3:8b` + `nomic-embed-text` | 5.2 + 0.3 GB |
 
 ## Running
 
