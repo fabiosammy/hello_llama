@@ -81,6 +81,7 @@ class AudioExamplesTest < Minitest::Test
       assert status.success?, err
       assert_equal ['/api/generate', '/v1/audio/speech'], requests.map(&:path)
       assert_match(/sem títulos/, requests.first.body['system'])
+      assert_equal 0, requests.first.body['keep_alive']
       assert_equal 'O café chegou ao Brasil.', requests.last.body['input']
       assert File.exist?(File.join(dir, 'podcast.wav'))
       assert_includes out, 'Saved podcast.wav'

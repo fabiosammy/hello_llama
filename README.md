@@ -67,6 +67,12 @@ sudo systemctl restart docker
 
 more about it: https://github.com/ollama/ollama/issues/6840
 
+5. Older cards (GTX 10xx "Pascal" like the GTX 1060 6 GB and GTX 1080 8 GB, and GTX 9xx):
+
+* Ollama uses them with driver **570 or newer**, and **580 is the last driver branch NVIDIA ships for them**: stay on 570–580.
+* CUDA 13 no longer supports them, so ComfyUI (images and video) needs its CUDA 12.6 image: `bin/setup` reads the GPU's compute capability and picks it (`COMFYUI_IMAGE` in `.env`).
+* They have no fast FP16, bf16 or int8/fp8 units: text models run well (Ollama's quantized kernels use the int8 dot product Pascal has), image and video models run slowly.
+
 Now you can run the project
 
 First, create the `.env` file: it picks the compose files for your GPU and generates the Open WebUI secret key (it signs the logins, so it must not change between restarts):
@@ -75,7 +81,7 @@ First, create the `.env` file: it picks the compose files for your GPU and gener
 bin/setup          # detects the GPU; or: bin/setup amd | nvidia | cpu
 ```
 
-Running it again keeps the key and only updates the GPU choice.
+It also shows the GPU, its memory, compute capability and driver, the RAM and the free disk, warns about known problems (an old driver, a GPU CUDA 13 no longer supports) and lists the models that fit. On a GPU with 6 GB or less it sets `COMFYUI_ARGS=--lowvram`. Running it again keeps the key and what you set by hand, and updates the rest.
 
 Then, spin up the services, ollama and open-webui:
 

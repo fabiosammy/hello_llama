@@ -24,9 +24,21 @@ docker compose --profile media up -d       # ComfyUI on http://localhost:8188 (C
 ```
 
 The ComfyUI images are [`yanwk/comfyui-boot`](https://github.com/YanWenKun/ComfyUI-Docker):
-`cu132-slim` for NVIDIA (needs a recent driver), `rocm6` for AMD (its author's
+`cu132-slim` for NVIDIA RTX 20xx/GTX 16xx and newer, `cu126-slim` for GTX 10xx
+and older (CUDA 13 dropped them; `bin/setup` picks it), `rocm6` for AMD (its author's
 recommendation for RDNA2 cards like the RX 6600M) and `cpu` without a GPU
 (minutes per image). They are big (6–8 GB) and the first start installs more.
+
+## Sharing one GPU with Ollama
+
+Ollama keeps a model in GPU memory for 5 minutes after using it, and ComfyUI
+keeps its models until told otherwise: on an 8 GB card they do not fit
+together. So `--expandir` asks Ollama to unload the text model right after
+writing the prompt (`keep_alive: 0`), and the script asks ComfyUI to unload its
+models after saving the image (`POST /free`). `--manter` skips the second step
+when you are generating many images in a row and not using Ollama meanwhile.
+A chat open in Open WebUI also holds a model: `docker compose exec ollama ollama ps`
+shows what is loaded and `ollama stop <model>` frees it.
 
 ## Script
 

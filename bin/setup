@@ -1,12 +1,25 @@
 #!/usr/bin/env bash
-# Creates/updates .env: WEBUI_SECRET_KEY (only when empty) and COMPOSE_FILE for the GPU.
+# Prepares .env for this machine and shows what it can run:
+# - COMPOSE_FILE: the compose files of the GPU (amd, nvidia or cpu)
+# - COMFYUI_IMAGE (NVIDIA): CUDA 13.2 for RTX 20xx/GTX 16xx and newer, CUDA 12.6 for
+#   GTX 10xx and older (CUDA 13 dropped Maxwell, Pascal and Volta)
+# - COMFYUI_ARGS=--lowvram on GPUs with 6 GB or less, unless you set it already
+# - WEBUI_SECRET_KEY, only when empty
 # Usage: bin/setup [amd|nvidia|cpu]   (no argument: detect the GPU)
 set -euo pipefail
 cd "$(dirname "$0")/.."
+SYSFS_DRM="${SYSFS_DRM:-/sys/class/drm}"
+
+# name, memory.total (MiB), compute_cap, driver_version of the first NVIDIA GPU
+nvidia_info=""
+if command -v nvidia-smi >/dev/null 2>&1; then
+  nvidia_info="$(nvidia-smi --query-gpu=name,memory.total,compute_cap,driver_version \
+    --format=csv,noheader,nounits 2>/dev/null | head -n 1 || true)"
+fi
 
 gpu="${1:-}"
 if [ -z "$gpu" ]; then
-  if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1; then
+  if [ -n "$nvidia_info" ]; then
     gpu=nvidia
   elif [ -e /dev/kfd ]; then
     gpu=amd
@@ -34,6 +47,62 @@ set_var() {
   fi
 }
 
+warnings=()
+vram_mb=0
+case "$gpu" in
+  nvidia)
+    if [ -n "$nvidia_info" ]; then
+      IFS=',' read -r name vram_mb cc driver <<< "$nvidia_info"
+      name="$(echo "$name" | xargs)"; vram_mb="$(echo "$vram_mb" | xargs)"
+      cc="$(echo "$cc" | xargs)"; driver="$(echo "$driver" | xargs)"
+      cc_num=$(( ${cc%%.*} * 10 + ${cc#*.} ))
+      driver_major="${driver%%.*}"
+      echo "GPU: $name, $vram_mb MiB, compute capability $cc, driver $driver"
+      if [ "$cc_num" -lt 75 ]; then
+        set_var COMFYUI_IMAGE "yanwk/comfyui-boot:cu126-slim"
+        echo "COMFYUI_IMAGE=yanwk/comfyui-boot:cu126-slim (CUDA 12.6: CUDA 13 no longer supports this GPU)"
+      else
+        set_var COMFYUI_IMAGE "yanwk/comfyui-boot:cu132-slim"
+        echo "COMFYUI_IMAGE=yanwk/comfyui-boot:cu132-slim"
+      fi
+      if [ "$cc_num" -lt 70 ] && [ "$driver_major" -lt 570 ]; then
+        warnings+=("Ollama needs driver 570 or newer for this GPU (compute capability $cc); 580 is the last branch NVIDIA ships for it. With $driver it runs on the CPU.")
+      fi
+      if [ "$cc_num" -lt 75 ]; then
+        warnings+=("This GPU has no fast FP16, bf16 or int8/fp8 units: text models (GGUF) run well, image and video models in ComfyUI run slowly.")
+      fi
+    else
+      warnings+=("nvidia-smi did not answer: is the NVIDIA driver installed?")
+    fi
+    ;;
+  amd)
+    for f in "$SYSFS_DRM"/card*/device/mem_info_vram_total; do
+      [ -r "$f" ] || continue
+      mb=$(( $(cat "$f") / 1048576 ))
+      [ "$mb" -gt "$vram_mb" ] && vram_mb=$mb
+    done
+    echo "GPU: AMD, ${vram_mb} MiB"
+    ;;
+  cpu)
+    echo "GPU: none (everything runs on the CPU)"
+    ;;
+esac
+
+ram_mb=$(( $(awk '/^MemTotal:/ { print $2 }' /proc/meminfo) / 1024 ))
+echo "RAM: $ram_mb MiB, free disk here: $(df -h --output=avail . | tail -n 1 | xargs)"
+if [ "$ram_mb" -lt 15000 ]; then
+  warnings+=("Less than 16 GB of RAM: a model that does not fit in the GPU spills to RAM, so keep to the smaller models.")
+fi
+
+if [ "$vram_mb" -gt 0 ] && [ "$vram_mb" -le 6656 ]; then
+  if grep -qE '^COMFYUI_ARGS=' .env; then
+    echo "COMFYUI_ARGS: kept ($(grep -E '^COMFYUI_ARGS=' .env | cut -d= -f2-))"
+  else
+    set_var COMFYUI_ARGS "--lowvram"
+    echo "COMFYUI_ARGS=--lowvram (6 GB or less)"
+  fi
+fi
+
 if ! grep -qE '^WEBUI_SECRET_KEY=.+' .env; then
   set_var WEBUI_SECRET_KEY "$(openssl rand -hex 32)"
   echo "WEBUI_SECRET_KEY: generated"
@@ -43,4 +112,19 @@ fi
 
 set_var COMPOSE_FILE "$compose_file"
 echo "COMPOSE_FILE=$compose_file"
+
+echo
+if [ "$vram_mb" -ge 7500 ]; then
+  echo "Models for 8 GB: qwen3:8b (chat, science), qwen2.5-coder:7b (code), gemma4:e4b (fantasy, essay), lfm3-audio (audio)"
+elif [ "$vram_mb" -ge 5500 ]; then
+  echo "Models for 6 GB: qwen3:8b (chat, science), qwen2.5-coder:7b (code), gemma4:e2b (fantasy, essay: change the FROM), lfm3-audio (audio)"
+else
+  echo "Models for 4 GB or CPU: qwen3.5:4b (chat), qwen2.5-coder:3b (code), gemma4:e2b (fantasy, essay; slow), lfm3-audio (audio)"
+fi
+echo "See examples/README.md for each category."
+
+for w in "${warnings[@]}"; do
+  echo "WARNING: $w" >&2
+done
+echo
 echo "Now run: docker compose up"

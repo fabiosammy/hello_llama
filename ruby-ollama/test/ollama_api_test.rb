@@ -122,6 +122,20 @@ class OllamaAPITest < Minitest::Test
                  @fake.requests.last.body)
   end
 
+  def test_keep_alive_and_unload
+    @fake = replace("/api/generate" => [200, { response: "", done: true }.to_json],
+                    "/api/chat" => [200, { message: { content: "" }, done: true }.to_json])
+
+    @api.ask("Hi", keep_alive: "10m")
+    assert_equal "10m", @fake.requests.last.body["keep_alive"]
+    @api.chat([{ role: "user", content: "Hi" }], keep_alive: 0)
+    assert_equal 0, @fake.requests.last.body["keep_alive"]
+    @api.unload("qwen3:8b")
+    assert_equal({ "model" => "qwen3:8b", "keep_alive" => 0 }, @fake.requests.last.body)
+    @api.ask("Hi")
+    refute_includes @fake.requests.last.body.keys, "keep_alive"
+  end
+
   def test_ollama_host_env
     {
       nil => "http://localhost:11434",

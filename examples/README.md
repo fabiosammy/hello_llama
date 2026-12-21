@@ -28,6 +28,9 @@ The scripts talk to `localhost:11434`; set `OLLAMA_HOST=host:port` for another
 Ollama. They need Ruby 4 on your machine (`ruby-ollama/.ruby-version`) and a
 `bundle install` in `ruby-ollama/` once.
 
+Each script unloads the models it no longer needs, so a modest GPU holds one
+at a time (`docker compose exec ollama ollama ps` shows what is loaded).
+
 A "Memory" column says how much the model needs; above the GPU memory Ollama
 splits it between GPU and CPU, which works but is slower (see "Muse Glimmer on
 modest hardware" in the main README for the general tricks).

@@ -13,7 +13,8 @@ class VideoExamplesTest < Minitest::Test
   def responses
     { 'POST /prompt' => [200, { prompt_id: 'v1' }.to_json],
       '/history/v1' => [200, { v1: DONE }.to_json],
-      '/view' => [200, WEBM, 1, 'video/webm'] }
+      '/view' => [200, WEBM, 1, 'video/webm'],
+      'POST /free' => [200, ''] }
   end
 
   def test_generates_with_frames_steps_and_seed
@@ -29,6 +30,7 @@ class VideoExamplesTest < Minitest::Test
       assert_equal 17, workflow['40']['inputs']['length']
       assert_equal [7, 20], workflow['3']['inputs'].values_at('seed', 'steps')
       assert_equal 'SaveWEBM', workflow['50']['class_type']
+      assert_equal '/free', requests.last.path
     end
   end
 

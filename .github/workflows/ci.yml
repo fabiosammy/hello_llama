@@ -48,3 +48,5 @@ jobs:
           docker compose -f docker-compose.yaml --profile media config --images | grep -x 'yanwk/comfyui-boot:cpu'
           docker compose -f docker-compose.yaml -f docker-compose-amd.yaml --profile media config --images | grep -x 'yanwk/comfyui-boot:rocm6'
           docker compose -f docker-compose.yaml -f docker-compose-nvidia.yaml --profile media config --images | grep -x 'yanwk/comfyui-boot:cu132-slim'
+          # GTX 10xx and older: bin/setup sets COMFYUI_IMAGE to the CUDA 12.6 image
+          COMFYUI_IMAGE=yanwk/comfyui-boot:cu126-slim docker compose -f docker-compose.yaml -f docker-compose-nvidia.yaml --profile media config --images | grep -x 'yanwk/comfyui-boot:cu126-slim'
