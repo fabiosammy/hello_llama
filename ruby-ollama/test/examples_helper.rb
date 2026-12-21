@@ -4,13 +4,13 @@ require 'rbconfig'
 require_relative 'support/fake_server'
 
 # Runs a script of examples/ against a FakeServer standing in for Ollama
-# (OLLAMA_HOST points to it) and returns [stdout, stderr, status, requests].
+# (OLLAMA_HOST and COMFYUI_URL point to it) and returns [stdout, stderr, status, requests].
 module ExamplesHelper
   EXAMPLES = File.expand_path('../../examples', __dir__)
 
   def run_example(script, *args, responses:, stdin: '', env: {}, chdir: Dir.pwd)
     fake = FakeServer.new(responses)
-    out, err, status = Open3.capture3({ 'OLLAMA_HOST' => fake.url }.merge(env),
+    out, err, status = Open3.capture3({ 'OLLAMA_HOST' => fake.url, 'COMFYUI_URL' => fake.url, 'COMFYUI_POLL' => '0.01' }.merge(env),
                                       RbConfig.ruby, File.join(EXAMPLES, script), *args,
                                       stdin_data: stdin, chdir: chdir)
     [out, err, status, fake.requests]

@@ -13,3 +13,13 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
+
+  comfyui:
+    image: yanwk/comfyui-boot:cu132-slim
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
