@@ -3,3 +3,5 @@ webui/
 webui.bak/
 .env
 models/*.gguf
+# files the examples write
+world.json
