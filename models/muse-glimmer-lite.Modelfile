@@ -1,0 +1,21 @@
+# Muse Glimmer 1.5 for modest hardware: a 3-bit quantization (unsloth UD-IQ3_XXS,
+# 13.1 GB) with only the weights, without the vision projector (1.7 GB) and the
+# draft model (1.9 GB) of the official package (19 GB). See "Muse Glimmer on
+# modest hardware" in the README to download the file and create the model.
+#
+# Other quantizations: change the file name (https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF).
+FROM /models/Muse-Glimmer-1.5-30B-UD-IQ3_XXS.gguf
+
+# Same prompt format and output parser as the official muse-glimmer-1.5,
+# so tool calling and the reasoning levels keep working.
+RENDERER glimmer-1.5
+PARSER glimmer
+CAPABILITY tools
+CAPABILITY thinking
+REQUIRES 0.40.25
+
+# Sampling of the official package; a context that fits small machines.
+PARAMETER temperature 1
+PARAMETER top_k 64
+PARAMETER top_p 0.95
+PARAMETER num_ctx 16384

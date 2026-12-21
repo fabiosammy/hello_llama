@@ -152,6 +152,35 @@ end
 
 **Context size.** Ollama uses 4k tokens by default below 24 GB of VRAM, short for code. Raise it per request (`options: { num_ctx: 32_768 }`, or `/set parameter num_ctx 32768` in `ollama run`) or for every model with `OLLAMA_CONTEXT_LENGTH` in `.env` (then `docker compose up -d`). Each token of context costs this model roughly 13 KB of memory (estimate from its config, f16 cache): 32k ≈ 0.4 GB, 128k ≈ 1.7 GB, the full 1M ≈ 14 GB.
 
+## Muse Glimmer on modest hardware
+
+No version fits a 6–8 GB GPU: the smallest quantization is 10.7 GB. But it can get lighter and answer sooner. From the biggest gain to the smallest:
+
+1. **Lower the reasoning effort.** The default, `xhigh`, writes a long reasoning before each answer, and every token is slow on a small GPU. Use `think: "low"` (Ruby) or `"think": "low"` (API). It costs no memory.
+2. **Use the lite model** (`models/muse-glimmer-lite.Modelfile`): a 3-bit quantization from [unsloth](https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF) (UD-IQ3_XXS, Apache 2.0) with only the weights: 13.1 GB instead of the 19 GB of the official package, which also carries the vision projector (1.7 GB) and a draft model (1.9 GB). It keeps the official prompt format and parser, so tools and reasoning levels work; it loses image input. Below 3 bits the quality drops a lot for code; with more memory, `UD-Q3_K_XL` (14.1 GB) is a bit better.
+
+   ```bash
+   curl -L -C - -o models/Muse-Glimmer-1.5-30B-UD-IQ3_XXS.gguf \
+     https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/resolve/main/Muse-Glimmer-1.5-30B-UD-IQ3_XXS.gguf
+   docker compose up -d   # mounts ./models in the ollama container
+   docker compose exec ollama ollama create muse-glimmer-lite -f /models/muse-glimmer-lite.Modelfile
+   docker compose exec ollama ollama show muse-glimmer-lite   # capabilities: completion, tools, thinking
+   docker compose exec ollama ollama run muse-glimmer-lite --verbose
+   ```
+
+   `ollama create` copies the weights into `ollama/`, so you can delete the `.gguf` in `models/` afterwards.
+3. **Halve the context cache**: uncomment `OLLAMA_FLASH_ATTENTION=1` and `OLLAMA_KV_CACHE_TYPE=q8_0` in `.env`, then `docker compose up -d`. Small gain for this model (32k of context ≈ 0.2 GB in q8), bigger for others, and it applies to every model.
+4. **The draft model** of the official package speeds up the generation (it guesses tokens the big model only checks) but takes 1.9 GB. Which is better on your machine, only measuring says: turn it off with `/set parameter draft_num_predict 0` in `ollama run`, or `options: { draft_num_predict: 0 }` from Ruby, and compare the tokens/s of `--verbose`.
+5. **The machine**: what runs on the CPU is limited by the RAM speed, since each token reads all the weights. 32 GB of RAM, dual channel, plugged in, performance mode, and close the browser (it uses the GPU too).
+
+For daily interactive use, two better options: run it on a machine with a 24 GB GPU or a 32 GB Mac and reach it through an SSH tunnel (the ports listen only on localhost):
+
+```bash
+ssh -N -L 11434:localhost:11434 user@big-machine
+```
+
+or use a mixture-of-experts model, which reads only a part of its weights per token and suffers less on the CPU (e.g. `qwen4:35b-a3b`, 3B active parameters).
+
 # Ruby example
 
 The `ruby-ollama` folder has a tiny client for the Ollama API (Ruby 4, see `.ruby-version`):

@@ -40,3 +40,7 @@ jobs:
           # the AMD override adds its env var without dropping the base one
           docker compose -f docker-compose.yaml -f docker-compose-amd.yaml config | grep -q 'OLLAMA_CONTEXT_LENGTH'
           docker compose -f docker-compose.yaml -f docker-compose-amd.yaml config | grep -q 'HSA_OVERRIDE_GFX_VERSION: 10.3.0'
+          # the models folder is mounted for `ollama create`, and the memory savers are passed on
+          docker compose -f docker-compose.yaml config | grep -q 'target: /models'
+          docker compose -f docker-compose.yaml config | grep -q 'OLLAMA_KV_CACHE_TYPE'
+          grep -q '^FROM /models/.*\.gguf$' models/muse-glimmer-lite.Modelfile
