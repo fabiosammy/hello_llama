@@ -3,7 +3,7 @@
 | Use | Model | Size | Fits |
 |-----|-------|------|------|
 | Review, explain, write code (chat) | `qwen2.5-coder:7b` | 4.7 GB | 6 GB and 8 GB GPUs |
-| Same, lighter | `qwen2.5-coder:3b` | 1.9 GB | any |
+| Same, lighter (`MODEL_TIER=4gb`) | `qwen2.5-coder:3b` | 1.9 GB | any |
 | Autocomplete in the editor | `qwen2.5-coder:1.5b-base` | 1.0 GB | any (see `continue-config.yaml`) |
 | Hard problems, slow | `muse-glimmer-lite` | 13 GB | GPU + CPU, see the main README |
 
@@ -29,7 +29,7 @@ Create the named model from the Modelfile, and it shows up in the model list of
 Open WebUI and of Continue (`AUTODETECT`):
 
 ```bash
-docker compose exec ollama ollama create code-reviewer -f /models/code-reviewer.Modelfile
+bin/example create_models.rb   # creates code-reviewer (and the others) with your MODEL_TIER's model
 ```
 
 ## Tips for small GPUs

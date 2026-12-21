@@ -6,7 +6,7 @@ to the question, citing them (**RAG**, retrieval-augmented generation).
 
 | Use | Model | Size |
 |-----|-------|------|
-| Writing the answer | `qwen3:8b` | 5.2 GB |
+| Writing the answer | `qwen3:8b` (`qwen3:4b` with `MODEL_TIER=4gb`) | 5.2 GB (2.5 GB) |
 | Finding the passages (embeddings) | `nomic-embed-text:v1.5` | 0.3 GB |
 
 Both are already in the main README's recommended set. Settings in
@@ -41,4 +41,4 @@ without them the search gets worse. PDFs: convert to text first
   printed at the end so you can compare.
 - In Open WebUI the same idea is built in: upload files to a chat or a
   Knowledge collection and pick `science-writer`
-  (`docker compose exec ollama ollama create science-writer -f /models/science-writer.Modelfile`).
+  (`bin/example create_models.rb` creates it with your `MODEL_TIER`'s model).

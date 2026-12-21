@@ -1,5 +1,7 @@
-# Code review and help, for a 6-8 GB GPU: Qwen2.5-Coder 7B (4.7 GB, Apache 2.0).
-# Lighter: qwen2.5-coder:3b (1.9 GB). Create it: see examples/code/README.md
+# Code review and help: Qwen2.5-Coder (Apache 2.0). FROM is the 8 GB model;
+# MODEL_TIER in .env (set by bin/setup) picks a smaller one. See examples/code/README.md
+# tier 6gb: qwen2.5-coder:7b
+# tier 4gb: qwen2.5-coder:3b
 FROM qwen2.5-coder:7b
 
 # Low temperature: code review wants precise, repeatable answers.

@@ -59,6 +59,16 @@ class OllamaAPI
     post("/api/generate", { model: model, keep_alive: 0 })
   end
 
+  # Creates (or replaces) a model from another one, like `ollama create` with a
+  # Modelfile: https://github.com/ollama/ollama/blob/main/docs/api.md#create-a-model
+  # parameters: { temperature: 0.2, num_ctx: 8192 }. The base model must be pulled.
+  def create(name, from:, system: nil, parameters: nil)
+    response = post("/api/create", { model: name, from: from, system: system, parameters: parameters, stream: false })
+    raise Error, "HTTP #{response.code}: #{response.body}" unless response.success?
+
+    response
+  end
+
   # https://github.com/ollama/ollama/blob/main/docs/api.md#generate-embeddings
   # input: a String or an Array of them; returns one vector (Array of Float) per input.
   def embed(input, model: EMBED_MODEL)

@@ -81,7 +81,13 @@ First, create the `.env` file: it picks the compose files for your GPU and gener
 bin/setup          # detects the GPU; or: bin/setup amd | nvidia | cpu
 ```
 
-It also shows the GPU, its memory, compute capability and driver, the RAM and the free disk, warns about known problems (an old driver, a GPU CUDA 13 no longer supports) and lists the models that fit. On a GPU with 6 GB or less it sets `COMFYUI_ARGS=--lowvram`. Running it again keeps the key and what you set by hand, and updates the rest.
+It also shows the GPU, its memory, compute capability and driver, the RAM and the free disk, and warns about known problems (an old driver, a GPU CUDA 13 no longer supports). Then it fits the setup to the GPU memory:
+
+* `MODEL_TIER`: `8gb`, `6gb` or `4gb` (a 4 GB GPU or the CPU). Each Modelfile in `models/` has its 8 GB model in `FROM` and a smaller one per tier (`# tier 6gb: gemma4:e2b`); the examples use the model of your tier, and `bin/setup` lists them with the command to pull them.
+* Under 9 GB and on the CPU, Ollama's memory savers: `OLLAMA_NUM_PARALLEL=1` (every parallel request gets its own context memory), flash attention and a `q8_0` K/V cache (half the memory of the context, little quality loss).
+* On 6 GB or less, `COMFYUI_ARGS=--lowvram` for images and video.
+
+Running it again keeps the key and every value you set by hand, and updates the rest.
 
 Then, spin up the services, ollama and open-webui:
 
@@ -175,7 +181,7 @@ No version fits a 6–8 GB GPU: the smallest quantization is 10.7 GB. But it can
    ```
 
    `ollama create` copies the weights into `ollama/`, so you can delete the `.gguf` in `models/` afterwards.
-3. **Halve the context cache**: uncomment `OLLAMA_FLASH_ATTENTION=1` and `OLLAMA_KV_CACHE_TYPE=q8_0` in `.env`, then `docker compose up -d`. Small gain for this model (32k of context ≈ 0.2 GB in q8), bigger for others, and it applies to every model.
+3. **Halve the context cache**: `OLLAMA_FLASH_ATTENTION=1` and `OLLAMA_KV_CACHE_TYPE=q8_0` in `.env` (`bin/setup` sets them on GPUs under 9 GB), then `docker compose up -d`. Small gain for this model (32k of context ≈ 0.2 GB in q8), bigger for others, and it applies to every model.
 4. **The draft model** of the official package speeds up the generation (it guesses tokens the big model only checks) but takes 1.9 GB. Which is better on your machine, only measuring says: turn it off with `/set parameter draft_num_predict 0` in `ollama run`, or `options: { draft_num_predict: 0 }` from Ruby, and compare the tokens/s of `--verbose`.
 5. **The machine**: what runs on the CPU is limited by the RAM speed, since each token reads all the weights. 32 GB of RAM, dual channel, plugged in, performance mode, and close the browser (it uses the GPU too).
 
@@ -223,7 +229,7 @@ The client uses `OLLAMA_HOST` (`host:port`), like the `ollama` CLI, when it is s
 
 # Examples by task
 
-[`examples/`](examples/README.md) has one folder per kind of task, with the models that fit a 6–8 GB laptop GPU, their settings and Ruby scripts to try them: `bin/example hello.rb`.
+[`examples/`](examples/README.md) has one folder per kind of task, with the models that fit a 4–8 GB GPU (by `MODEL_TIER`), their settings and Ruby scripts to try them: `bin/example hello.rb`.
 
 The GitHub Actions CI (`.github/workflows/ci.yml`) runs these tests and checks the compose files and `bin/setup`.
 

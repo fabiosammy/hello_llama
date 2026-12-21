@@ -1,5 +1,8 @@
-# Scientific writing grounded on your sources, for a 6-8 GB GPU: Qwen3 8B (5.2 GB)
-# plus nomic-embed-text (0.3 GB) for the search. Create it: see examples/science/README.md
+# Scientific writing grounded on your sources: Qwen3, plus nomic-embed-text (0.3 GB)
+# for the search. FROM is the 8 GB model (5.2 GB); MODEL_TIER in .env (set by
+# bin/setup) picks a smaller one. See examples/science/README.md
+# tier 6gb: qwen3:8b
+# tier 4gb: qwen3:4b
 FROM qwen3:8b
 
 # Low temperature: precise wording, fewer made-up details.

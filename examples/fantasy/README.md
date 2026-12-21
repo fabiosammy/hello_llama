@@ -3,7 +3,7 @@
 | GPU | Model | Size |
 |-----|-------|------|
 | 8 GB | `gemma4:e4b` | 6.6 GB |
-| 6 GB | `gemma4:e2b` (change the `FROM` of the Modelfile) | 4.6 GB |
+| 6 GB, 4 GB or CPU (`MODEL_TIER=6gb` or `4gb`) | `gemma4:e2b` | 4.6 GB |
 
 Gemma 4 writes well for its size, in many languages. The settings are in
 [`models/storyteller.Modelfile`](../../models/storyteller.Modelfile):
@@ -31,7 +31,7 @@ bin/example fantasy/adventure.rb
 ## In Open WebUI
 
 ```bash
-docker compose exec ollama ollama create storyteller -f /models/storyteller.Modelfile
+bin/example create_models.rb   # creates storyteller (and the others) with your MODEL_TIER's model
 ```
 
 Pick `storyteller` and write "Start the adventure".

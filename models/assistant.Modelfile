@@ -1,0 +1,6 @@
+# The general chat model of the examples (hello.rb, the podcast script, the
+# image and video prompts): Qwen3. FROM is the 8 GB model (5.2 GB); MODEL_TIER in
+# .env (set by bin/setup) picks a smaller one.
+# tier 6gb: qwen3:8b
+# tier 4gb: qwen3:4b
+FROM qwen3:8b

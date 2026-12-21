@@ -1,5 +1,7 @@
-# Fantasy fiction, for an 8 GB GPU: Gemma 4 E4B (6.6 GB), good at many languages.
-# 6 GB GPU: change to gemma4:e2b (4.6 GB). Create it: see examples/fantasy/README.md
+# Fantasy fiction: Gemma 4, good at many languages. FROM is the 8 GB model (6.6 GB);
+# MODEL_TIER in .env (set by bin/setup) picks a smaller one. See examples/fantasy/README.md
+# tier 6gb: gemma4:e2b
+# tier 4gb: gemma4:e2b
 FROM gemma4:e4b
 
 # Gemma's recommended sampling: temperature 1 keeps the prose varied.
