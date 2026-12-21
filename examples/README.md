@@ -7,6 +7,7 @@ settings for that task, and Ruby scripts to try it.
 | Category | Folder | Models | Memory |
 |----------|--------|--------|--------|
 | Code: review, commit messages | [`code/`](code/README.md) | `qwen2.5-coder:7b` | 4.7 GB |
+| Fantasy fiction: worlds, interactive adventure | [`fantasy/`](fantasy/README.md) | `gemma4:e4b` (8 GB) / `gemma4:e2b` (6 GB) | 6.6 / 4.6 GB |
 
 ## Running
 
