@@ -15,7 +15,8 @@ class ImageExamplesTest < Minitest::Test
         polls += 1
         [200, (polls == 1 ? {} : { p1: history_entry }).to_json]
       end,
-      '/view' => [200, PNG, 1, 'image/png']
+      '/view' => [200, PNG, 1, 'image/png'],
+      'POST /free' => [200, '']
     }
   end
 
@@ -37,7 +38,9 @@ class ImageExamplesTest < Minitest::Test
       assert_equal [768, 768], workflow['13']['inputs'].values_at('width', 'height')
       assert_equal 42, workflow['3']['inputs']['seed']
       assert_equal 'z_image_turbo_int8_convrot.safetensors', workflow['28']['inputs']['unet_name']
-      assert_equal 'filename=z-image-turbo_00001_.png&subfolder=&type=output', requests.last.path.split('?').last
+      view = requests.find { |r| r.path.start_with?('/view') }
+      assert_equal 'filename=z-image-turbo_00001_.png&subfolder=&type=output', view.path.split('?').last
+      assert_equal({ 'unload_models' => true, 'free_memory' => true }, requests.last.body)
     end
   end
 
@@ -50,19 +53,40 @@ class ImageExamplesTest < Minitest::Test
       assert status.success?, err
       assert_includes out, 'Prompt: An orange cat in a spacesuit.'
       assert_equal 'um gato astronauta', requests.first.body['prompt']
+      assert_equal 0, requests.first.body['keep_alive']
       assert_equal 'An orange cat in a spacesuit.', requests[1].body['prompt']['27']['inputs']['text']
     end
   end
 
-  def test_reports_a_comfyui_error
+  def test_manter_keeps_the_models_loaded
+    Dir.mktmpdir do |dir|
+      _out, err, status, requests = run_example('image/gerar_imagem.rb', '--manter', 'x', chdir: dir, responses: comfy(DONE))
+
+      assert status.success?, err
+      refute(requests.any? { |r| r.path == '/free' })
+    end
+  end
+
+  def test_a_failed_free_does_not_lose_the_image
+    responses = comfy(DONE).merge('POST /free' => [500, 'oops'])
+    Dir.mktmpdir do |dir|
+      out, err, status, = run_example('image/gerar_imagem.rb', '--seed', '3', 'x', chdir: dir, responses: responses)
+
+      assert status.success?, err
+      assert_includes out, 'Saved imagem-3.png'
+    end
+  end
+
+  def test_reports_a_comfyui_error_and_still_frees
     failed = { status: { status_str: 'error', completed: false,
                          messages: [['execution_error', { node_type: 'UNETLoader', exception_message: 'file not found' }]] },
                outputs: {} }
     Dir.mktmpdir do |dir|
-      _out, err, status, = run_example('image/gerar_imagem.rb', 'x', chdir: dir, responses: comfy(failed))
+      _out, err, status, requests = run_example('image/gerar_imagem.rb', 'x', chdir: dir, responses: comfy(failed))
 
       refute status.success?
       assert_match(/ComfyUI failed: UNETLoader: file not found/, err)
+      assert_equal '/free', requests.last.path
     end
   end
 

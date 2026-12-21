@@ -15,7 +15,8 @@ services:
               capabilities: [gpu]
 
   comfyui:
-    image: yanwk/comfyui-boot:cu132-slim
+    # CUDA 13.2 needs an RTX 20xx/GTX 16xx or newer; bin/setup picks cu126-slim for older GPUs.
+    image: ${COMFYUI_IMAGE:-yanwk/comfyui-boot:cu132-slim}
     deploy:
       resources:
         reservations:

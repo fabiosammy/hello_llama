@@ -18,9 +18,20 @@ class ComfyUI
   end
 
   # Runs the workflow and returns its output files as [[filename, bytes], ...].
-  # Prints a dot per poll on stderr while it waits.
-  def run(workflow, timeout: 3600)
+  # Prints a dot per poll on stderr while it waits. free: unloads the models
+  # afterwards so Ollama gets the GPU back (the next run loads them again from disk).
+  def run(workflow, timeout: 3600, free: true)
     files(wait(queue(workflow), timeout))
+  ensure
+    self.free if free
+  end
+
+  # Unloads ComfyUI's models and frees its GPU memory.
+  def free
+    request(:post, "/free", headers: { "Content-Type" => "application/json" },
+                            body: { unload_models: true, free_memory: true }.to_json)
+  rescue StandardError => e
+    warn "Could not free ComfyUI's memory: #{e.message}" # the result is saved anyway
   end
 
   def queue(workflow)
