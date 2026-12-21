@@ -7,6 +7,7 @@
 * Tested on a laptop with an AMD GPU, the Radeon RX 6600M.
 * Tested on a laptop with an NVIDIA GPU, the RTX 4050
 * At least 100GB of free space
+* Versions: Ollama `0.40.25`, Open WebUI `v0.14.3` (pinned in the compose files)
 
 Take a look on the presentation about this project:
 * [Google Slides](https://docs.google.com/presentation/d/16DHr4MDp82253BK_NwK5WyROz9VydePBUGW5eSJQvqg/edit?usp=sharing)
@@ -66,27 +67,29 @@ Now you can run the project
 
 First, Spin up the services, ollama and open-webui:
 
-```
-docker compose up -f <the corresponding gpu file>
+```bash
+docker compose -f <the corresponding gpu file> up
 ```
 
 Now, in a new terminal, connect to the ollama container, and then download the models that you need, we recommend the combination below:
 
 ```
 docker compose -f <the corresponding gpu file> exec ollama bash
-ollama pull llama3.1:8b
-ollama pull starcoder2:3b
+ollama pull qwen3:8b
+ollama pull qwen2.5-coder:1.5b-base
 ollama pull nomic-embed-text:v1.5
 ```
 
-The llama model for chat, and the starcoder2 for autocomplete with the nomic-embed-text model for embeddings (an approach to reduce the complexity).
+The qwen3 model for chat (about 5GB, fits a 6GB/8GB laptop GPU), the qwen2.5-coder base model for autocomplete and the nomic-embed-text model for embeddings (an approach to reduce the complexity).
+If you have more VRAM, try `qwen3:14b` or `gemma4:12b` for chat and `qwen2.5-coder:7b-base` for autocomplete.
 
 You can check more models here: [https://ollama.com/library](https://ollama.com/library)
 
 Then, go to [http://localhost:8080](http://localhost:8080) and setup your account and then start using ollama after selecting the model on the list in the left upper corner.
 
-Also, check the `continue-config.json` file in the root of this repo for more information about how to configure the continue extension.
-A copy/paste should be enough.
+Also, check the `continue-config.yaml` file in the root of this repo for more information about how to configure the continue extension.
+Copy it to `~/.continue/config.yaml` (the old `config.json` format is deprecated by Continue).
+To keep the code local, also turn off the Continue telemetry in the extension settings.
 You can grab more information about the continue integration with ollama [here](https://ollama.com/blog/continue-code-assistant) and [here](https://www.continue.dev/)
 
 # Deepseek variance
@@ -95,7 +98,7 @@ The openai breaker, easy:
 
 ```bash
 docker compose -f <the corresponding gpu file> exec ollama bash
-ollama pull deepseek-r1:7b
+ollama pull deepseek-r1:8b
 exit
 ```
 
@@ -103,7 +106,7 @@ The continue will list the new model in the vscode. Or you could just try it our
 
 ```bash
 docker compose -f <the corresponding gpu file> exec ollama bash
-ollama run deepseek-r1:7b
+ollama run deepseek-r1:8b
 >>> Send a message (/? for help)
 >>> Hey, can you give me a ruby example on how to interact with the ollama api?
 ...
@@ -111,12 +114,42 @@ ollama run deepseek-r1:7b
 exit
 ```
 
+# Ruby example
+
+The `ruby-ollama` folder has a tiny client for the Ollama API (Ruby 4, see `.ruby-version`):
+
+```bash
+cd ruby-ollama
+bundle install
+bundle exec irb -r ./ollama_api.rb
+```
+
+```ruby
+api = OllamaAPI.new
+api.ask("Why is the sky blue?")["response"]
+api.chat([{ role: "user", content: "Hi!" }])["message"]["content"]
+api.ask("What is 17 * 23?", think: true)["thinking"] # reasoning models only
+api.list_models
+```
+
+# Upgrading
+
+Before changing the image versions, back up the data folders, Open WebUI migrates its database on start:
+
+```bash
+docker compose -f <the corresponding gpu file> down
+cp -a webui webui.bak
+docker compose -f <the corresponding gpu file> pull
+docker compose -f <the corresponding gpu file> up
+```
+
+The downloaded models (`ollama/`) are kept between versions.
+
 # Troubleshooting
 
 * you can check the files on [https://github.com/open-webui/open-webui](https://github.com/open-webui/open-webui) to see if anythings there help you own setup
 
 # TODO:
 
-* This is still a specific setup to a machine that is using an AMD GPU, the Radeon RX 6600M.
 * Create a script to generate a docker compose based on the host's hardware.
 
