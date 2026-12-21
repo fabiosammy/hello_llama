@@ -6,3 +6,4 @@ models/*.gguf
 # files the examples write
 world.json
 science-index.json
+proposta.md
