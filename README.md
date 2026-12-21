@@ -142,7 +142,20 @@ api.ask("Why is the sky blue?")["response"]
 api.chat([{ role: "user", content: "Hi!" }])["message"]["content"]
 api.ask("What is 17 * 23?", think: true)["thinking"] # reasoning models only
 api.list_models
+
+# streaming: pass a block, each piece is printed as it arrives
+api.ask("Tell me a short story") { |chunk| print chunk["response"] }
+api.chat([{ role: "user", content: "Hi!" }]) { |chunk| print chunk["message"]["content"] }
 ```
+
+Tests (they use a fake Ollama, no GPU needed):
+
+```bash
+cd ruby-ollama
+bundle exec ruby test/ollama_api_test.rb
+```
+
+The GitHub Actions CI (`.github/workflows/ci.yml`) runs these tests and checks the compose files and `bin/setup`.
 
 # Upgrading
 

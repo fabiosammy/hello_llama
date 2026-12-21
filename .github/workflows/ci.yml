@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  ruby:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ruby-ollama
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          working-directory: ruby-ollama # reads .ruby-version
+          bundler-cache: true
+      - run: bundle exec ruby test/ollama_api_test.rb
+
+  compose:
+    runs-on: ubuntu-latest
+    env:
+      WEBUI_SECRET_KEY: ci-only-not-a-secret
+    steps:
+      - uses: actions/checkout@v7
+      - name: bin/setup
+        run: |
+          shellcheck bin/setup
+          for gpu in cpu amd nvidia; do bin/setup "$gpu"; done
+          grep -qE '^WEBUI_SECRET_KEY=[0-9a-f]{64}$' .env
+          rm .env
+      - name: docker compose config (cpu, amd, nvidia)
+        run: |
+          docker compose -f docker-compose.yaml config -q
+          docker compose -f docker-compose.yaml -f docker-compose-amd.yaml config -q
+          docker compose -f docker-compose.yaml -f docker-compose-nvidia.yaml config -q
+          docker compose -f docker-compose.yaml -f docker-compose-amd.yaml config --images | grep -x 'ollama/ollama:0.40.25-rocm'
