@@ -7,10 +7,14 @@ services:
     environment:
       # Default context size (tokens). Empty: Ollama picks 4k/32k/256k by VRAM.
       - 'OLLAMA_CONTEXT_LENGTH=${OLLAMA_CONTEXT_LENGTH:-}'
+      # Smaller K/V cache: OLLAMA_KV_CACHE_TYPE=q8_0 needs flash attention. Empty: Ollama's defaults.
+      - 'OLLAMA_FLASH_ATTENTION=${OLLAMA_FLASH_ATTENTION:-}'
+      - 'OLLAMA_KV_CACHE_TYPE=${OLLAMA_KV_CACHE_TYPE:-}'
     ports:
       - 127.0.0.1:11434:11434
     volumes:
       - ./ollama:/root/.ollama
+      - ./models:/models:ro # Modelfiles and GGUF files for `ollama create`
 
   webui:
     image: ghcr.io/open-webui/open-webui:v0.14.3
