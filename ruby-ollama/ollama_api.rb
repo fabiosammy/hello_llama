@@ -14,21 +14,29 @@ class OllamaAPI
 
   # https://github.com/ollama/ollama/blob/main/docs/api.md#generate-a-completion
   # think: true makes reasoning models (qwen3, deepseek-r1, ...) return their
-  # reasoning in the "thinking" field, apart from the "response".
+  # reasoning in the "thinking" field, apart from the "response". Models with
+  # effort levels (muse-glimmer-1.5, gpt-oss, ...) take "low", "medium", "high"...;
+  # think: nil leaves it out and the model uses its own default.
+  #
+  # options: model parameters for this request, e.g. { num_ctx: 32768 } for the
+  # context size or { temperature: 0.2 }. See
+  # https://github.com/ollama/ollama/blob/main/docs/modelfile.md#valid-parameters-and-values
   #
   # With a block, the answer is streamed: each chunk (a Hash, the text in
   # chunk["response"]) is yielded as it arrives, and the last one (with the
   # stats, done: true) is returned.
   #   api.ask("Tell me a joke") { |chunk| print chunk["response"] }
-  def ask(prompt, model: DEFAULT_MODEL, stream: block_given?, think: false, &block)
-    post("/api/generate", { model: model, prompt: prompt, stream: stream, think: think }, &block)
+  def ask(prompt, model: DEFAULT_MODEL, stream: block_given?, think: false, options: nil, &block)
+    post("/api/generate", { model: model, prompt: prompt, stream: stream, think: think, options: options }, &block)
   end
 
   # https://github.com/ollama/ollama/blob/main/docs/api.md#generate-a-chat-completion
   # messages: [{ role: "user", content: "Hi" }, ...]; the reply is in ["message"]["content"].
   # Streams like #ask when given a block (the text in chunk["message"]["content"]).
-  def chat(messages, model: DEFAULT_MODEL, stream: block_given?, think: false, &block)
-    post("/api/chat", { model: model, messages: messages, stream: stream, think: think }, &block)
+  # think and options work as in #ask. Images go in the message, as base64:
+  #   { role: "user", content: "What is this?", images: [Base64.strict_encode64(File.binread("a.png"))] }
+  def chat(messages, model: DEFAULT_MODEL, stream: block_given?, think: false, options: nil, &block)
+    post("/api/chat", { model: model, messages: messages, stream: stream, think: think, options: options }, &block)
   end
 
   def list_models
@@ -46,6 +54,7 @@ class OllamaAPI
   private
 
   def post(path, params, &block)
+    params = params.compact # think: nil / options: nil are left out
     options = {
       headers: { 'Content-Type' => 'application/json' },
       body: params.to_json
