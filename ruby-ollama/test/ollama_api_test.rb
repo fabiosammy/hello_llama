@@ -1,50 +1,6 @@
 require 'minitest/autorun'
-require 'socket'
 require_relative '../ollama_api'
-
-# A fake Ollama: answers each request with the canned response of its path,
-# and records the requests. A streamed response is written in pieces, cutting
-# the JSON lines in the middle, the way the network can deliver them.
-class FakeOllama
-  attr_reader :port, :requests
-
-  def initialize(responses)
-    @responses = responses
-    @requests = []
-    @server = TCPServer.new('127.0.0.1', 0)
-    @port = @server.addr[1]
-    @thread = Thread.new { loop { serve(@server.accept) } }
-  end
-
-  def stop
-    @thread.kill
-    @server.close
-  end
-
-  private
-
-  def serve(client)
-    method, path = client.gets.split
-    headers = {}
-    while (line = client.gets) && line != "\r\n"
-      name, value = line.split(': ', 2)
-      headers[name.downcase] = value.strip
-    end
-    body = headers['content-length'] ? JSON.parse(client.read(headers['content-length'].to_i)) : nil
-    @requests << [method, path, body]
-
-    status, content, pieces = @responses.fetch(path)
-    client.write "HTTP/1.1 #{status} X\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n"
-    content.chars.each_slice((content.size / (pieces || 1).to_f).ceil) do |piece|
-      piece = piece.join
-      client.write "#{piece.bytesize.to_s(16)}\r\n#{piece}\r\n"
-      client.flush
-    end
-    client.write "0\r\n\r\n"
-  ensure
-    client.close
-  end
-end
+require_relative 'support/fake_server'
 
 class OllamaAPITest < Minitest::Test
   STREAM = [
@@ -59,7 +15,7 @@ class OllamaAPITest < Minitest::Test
   ].map(&:to_json).join("\n") # no final newline
 
   def setup
-    @fake = FakeOllama.new(
+    @fake = FakeServer.new(
       "/api/generate" => [200, STREAM, 5],
       "/api/chat" => [200, CHAT_STREAM, 3],
       "/api/tags" => [200, { models: [{ name: "qwen3:8b" }] }.to_json],
@@ -78,7 +34,7 @@ class OllamaAPITest < Minitest::Test
 
     assert_equal "Hello!", @api.ask("Hi")["response"]
     assert_equal ["POST", "/api/generate", { "model" => "qwen3:8b", "prompt" => "Hi", "stream" => false, "think" => false }],
-                 @fake.requests.last
+                 @fake.requests.last.to_a.values_at(0, 1, 4)
   end
 
   def test_ask_with_block_streams_the_chunks
@@ -88,7 +44,7 @@ class OllamaAPITest < Minitest::Test
     assert_equal "Hello!", text
     assert_equal true, last["done"]
     assert_equal 2, last["eval_count"]
-    assert_equal true, @fake.requests.last[2]["stream"]
+    assert_equal true, @fake.requests.last.body["stream"]
   end
 
   def test_chat_streams_and_handles_a_last_line_without_newline
@@ -96,7 +52,7 @@ class OllamaAPITest < Minitest::Test
     @api.chat([{ role: "user", content: "Oi" }], think: true) { |chunk| text << chunk["message"]["content"] }
 
     assert_equal "Oi", text
-    body = @fake.requests.last[2]
+    body = @fake.requests.last.body
     assert_equal [{ "role" => "user", "content" => "Oi" }], body["messages"]
     assert_equal true, body["think"]
   end
@@ -120,7 +76,7 @@ class OllamaAPITest < Minitest::Test
 
     @api.chat([{ role: "user", content: "Hi", images: ["aW1n"] }],
               model: "muse-glimmer-1.5", think: "low", options: { num_ctx: 32_768 })
-    body = @fake.requests.last[2]
+    body = @fake.requests.last.body
     assert_equal "low", body["think"]
     assert_equal({ "num_ctx" => 32_768 }, body["options"])
     assert_equal ["aW1n"], body["messages"].first["images"]
@@ -130,8 +86,48 @@ class OllamaAPITest < Minitest::Test
     @fake = replace("/api/generate" => [200, { response: "ok", done: true }.to_json])
 
     @api.ask("Hi", think: nil)
-    refute_includes @fake.requests.last[2].keys, "think"
-    refute_includes @fake.requests.last[2].keys, "options"
+    refute_includes @fake.requests.last.body.keys, "think"
+    refute_includes @fake.requests.last.body.keys, "options"
+  end
+
+  def test_system_and_format_are_sent
+    @fake = replace("/api/generate" => [200, { response: '{"ok":true}', done: true }.to_json])
+    schema = { type: "object", properties: { ok: { type: "boolean" } }, required: ["ok"] }
+
+    @api.ask("Hi", system: "Be brief.", format: schema)
+    body = @fake.requests.last.body
+    assert_equal "Be brief.", body["system"]
+    assert_equal JSON.parse(schema.to_json), body["format"]
+  end
+
+  def test_embed_returns_the_vectors
+    @fake = replace("/api/embed" => [200, { embeddings: [[0.1, 0.2], [0.3, 0.4]] }.to_json])
+
+    assert_equal [[0.1, 0.2], [0.3, 0.4]], @api.embed(%w[a b])
+    assert_equal({ "model" => "nomic-embed-text:v1.5", "input" => %w[a b] }, @fake.requests.last.body)
+  end
+
+  def test_embed_raises_on_http_error
+    @fake = replace("/api/embed" => [404, { error: "model not found" }.to_json])
+
+    assert_raises(OllamaAPI::Error) { @api.embed("a") }
+  end
+
+  def test_ollama_host_env
+    {
+      nil => "http://localhost:11434",
+      "" => "http://localhost:11434",
+      "gpu-box" => "http://gpu-box:11434",
+      "gpu-box:8080" => "http://gpu-box:8080",
+      "http://10.0.0.5:11434/" => "http://10.0.0.5:11434"
+    }.each do |env, url|
+      with_env("OLLAMA_HOST" => env) do
+        assert_equal url, OllamaAPI.new.instance_variable_get(:@api_url), env.inspect
+      end
+    end
+    with_env("OLLAMA_HOST" => "gpu-box:8080") do
+      assert_equal "http://other:1", OllamaAPI.new(host: "other", port: 1).instance_variable_get(:@api_url)
+    end
   end
 
   def test_get_endpoints
@@ -142,9 +138,17 @@ class OllamaAPITest < Minitest::Test
 
   private
 
+  def with_env(vars)
+    old = vars.keys.to_h { |k| [k, ENV[k]] }
+    vars.each { |k, v| ENV[k] = v }
+    yield
+  ensure
+    old.each { |k, v| ENV[k] = v }
+  end
+
   def replace(responses)
     @fake.stop
-    fake = FakeOllama.new(responses)
+    fake = FakeServer.new(responses)
     @api = OllamaAPI.new(host: '127.0.0.1', port: fake.port)
     fake
   end

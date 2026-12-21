@@ -3,12 +3,16 @@ require 'json'
 
 class OllamaAPI
   DEFAULT_MODEL = "qwen3:8b"
+  EMBED_MODEL = "nomic-embed-text:v1.5"
 
   class Error < StandardError; end
 
-  def initialize(host: 'localhost', port: 11434)
-    @host = host
-    @port = port
+  # Without host/port, uses OLLAMA_HOST ("host:port" or "http://host:port"),
+  # like the ollama CLI, or localhost:11434.
+  def initialize(host: nil, port: nil)
+    env_host, env_port = ENV.fetch('OLLAMA_HOST', '').sub(%r{\A\w+://}, '').chomp('/').split(':', 2)
+    @host = host || (env_host.to_s.empty? ? 'localhost' : env_host)
+    @port = Integer(port || env_port || 11434)
     @api_url = "http://#{@host}:#{@port}"
   end
 
@@ -18,6 +22,9 @@ class OllamaAPI
   # effort levels (muse-glimmer-1.5, gpt-oss, ...) take "low", "medium", "high"...;
   # think: nil leaves it out and the model uses its own default.
   #
+  # system: replaces the model's system prompt for this request.
+  # format: "json", or a JSON schema (Hash) the answer must follow (structured outputs).
+  #
   # options: model parameters for this request, e.g. { num_ctx: 32768 } for the
   # context size or { temperature: 0.2 }. See
   # https://github.com/ollama/ollama/blob/main/docs/modelfile.md#valid-parameters-and-values
@@ -26,17 +33,28 @@ class OllamaAPI
   # chunk["response"]) is yielded as it arrives, and the last one (with the
   # stats, done: true) is returned.
   #   api.ask("Tell me a joke") { |chunk| print chunk["response"] }
-  def ask(prompt, model: DEFAULT_MODEL, stream: block_given?, think: false, options: nil, &block)
-    post("/api/generate", { model: model, prompt: prompt, stream: stream, think: think, options: options }, &block)
+  def ask(prompt, model: DEFAULT_MODEL, stream: block_given?, think: false, options: nil, system: nil, format: nil, &block)
+    post("/api/generate", { model: model, prompt: prompt, system: system, format: format,
+                            stream: stream, think: think, options: options }, &block)
   end
 
   # https://github.com/ollama/ollama/blob/main/docs/api.md#generate-a-chat-completion
   # messages: [{ role: "user", content: "Hi" }, ...]; the reply is in ["message"]["content"].
   # Streams like #ask when given a block (the text in chunk["message"]["content"]).
-  # think and options work as in #ask. Images go in the message, as base64:
+  # think, options and format work as in #ask (the system prompt is a { role: "system" } message). Images go in the message, as base64:
   #   { role: "user", content: "What is this?", images: [Base64.strict_encode64(File.binread("a.png"))] }
-  def chat(messages, model: DEFAULT_MODEL, stream: block_given?, think: false, options: nil, &block)
-    post("/api/chat", { model: model, messages: messages, stream: stream, think: think, options: options }, &block)
+  def chat(messages, model: DEFAULT_MODEL, stream: block_given?, think: false, options: nil, format: nil, &block)
+    post("/api/chat", { model: model, messages: messages, format: format,
+                        stream: stream, think: think, options: options }, &block)
+  end
+
+  # https://github.com/ollama/ollama/blob/main/docs/api.md#generate-embeddings
+  # input: a String or an Array of them; returns one vector (Array of Float) per input.
+  def embed(input, model: EMBED_MODEL)
+    response = post("/api/embed", { model: model, input: input })
+    raise Error, "HTTP #{response.code}: #{response.body}" unless response.success?
+
+    response["embeddings"]
   end
 
   def list_models
