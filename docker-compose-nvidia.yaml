@@ -1,11 +1,11 @@
+# NVIDIA GPU override, on top of docker-compose.yaml.
+# Needs the NVIDIA Container Toolkit (see the README).
 services:
   ollama:
-    image: ollama/ollama:0.40.25
     runtime: nvidia
     environment:
       - NVIDIA_VISIBLE_DEVICES=all
       - NVIDIA_DRIVER_CAPABILITIES=all
-
     deploy:
       resources:
         reservations:
@@ -13,21 +13,3 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
-    ports:
-      - 127.0.0.1:11434:11434
-    volumes:
-      - ./ollama:/root/.ollama
-
-  webui:
-    image: ghcr.io/open-webui/open-webui:v0.14.3
-    depends_on:
-      - ollama
-    environment:
-      - 'OLLAMA_BASE_URL=http://ollama:11434'
-      - 'WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY:?create the .env file, see the README}'
-    ports:
-      - 127.0.0.1:8080:8080
-    volumes:
-      - ./webui:/app/backend/data
-    extra_hosts:
-      - host.docker.internal:host-gateway

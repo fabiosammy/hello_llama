@@ -1,0 +1,24 @@
+# Base setup, runs on the CPU. For a GPU, add its override file
+# (docker-compose-amd.yaml or docker-compose-nvidia.yaml) through
+# COMPOSE_FILE in .env: bin/setup does it for you.
+services:
+  ollama:
+    image: ollama/ollama:0.40.25
+    ports:
+      - 127.0.0.1:11434:11434
+    volumes:
+      - ./ollama:/root/.ollama
+
+  webui:
+    image: ghcr.io/open-webui/open-webui:v0.14.3
+    depends_on:
+      - ollama
+    environment:
+      - 'OLLAMA_BASE_URL=http://ollama:11434'
+      - 'WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY:?create the .env file, run bin/setup}'
+    ports:
+      - 127.0.0.1:8080:8080
+    volumes:
+      - ./webui:/app/backend/data
+    extra_hosts:
+      - host.docker.internal:host-gateway
