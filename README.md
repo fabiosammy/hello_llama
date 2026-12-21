@@ -65,7 +65,14 @@ more about it: https://github.com/ollama/ollama/issues/6840
 
 Now you can run the project
 
-First, Spin up the services, ollama and open-webui:
+First, create the `.env` file with the Open WebUI secret key (it signs the logins, so it must not change between restarts):
+
+```bash
+cp .env.example .env
+sed -i "s/^WEBUI_SECRET_KEY=.*/WEBUI_SECRET_KEY=$(openssl rand -hex 32)/" .env
+```
+
+Then, spin up the services, ollama and open-webui:
 
 ```bash
 docker compose -f <the corresponding gpu file> up
@@ -144,6 +151,18 @@ docker compose -f <the corresponding gpu file> up
 ```
 
 The downloaded models (`ollama/`) are kept between versions.
+
+# Security
+
+* The ports (`11434` for the Ollama API and `8080` for the WebUI) listen only on `127.0.0.1`.
+  The Ollama API has no authentication: if you open it to the network, anybody there can use your GPU.
+  To reach the WebUI from another machine, change `127.0.0.1:8080:8080` to `8080:8080` on purpose.
+* `.env` is git-ignored: never commit the secret key.
+
+# Keeping it up to date
+
+Dependabot (`.github/dependabot.yml`) opens a PR when there are new versions of the images in the compose files and of the Ruby gems.
+Read the release notes before merging an Open WebUI upgrade, and follow the "Upgrading" steps above.
 
 # Troubleshooting
 

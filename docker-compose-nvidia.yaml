@@ -14,7 +14,7 @@ services:
               count: all
               capabilities: [gpu]
     ports:
-      - 11434:11434
+      - 127.0.0.1:11434:11434
     volumes:
       - ./ollama:/root/.ollama
 
@@ -24,8 +24,9 @@ services:
       - ollama
     environment:
       - 'OLLAMA_BASE_URL=http://ollama:11434'
+      - 'WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY:?create the .env file, see the README}'
     ports:
-      - 8080:8080
+      - 127.0.0.1:8080:8080
     volumes:
       - ./webui:/app/backend/data
     extra_hosts:
