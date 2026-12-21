@@ -1,0 +1,55 @@
+{
+  "28": {
+    "class_type": "UNETLoader",
+    "inputs": { "unet_name": "z_image_turbo_int8_convrot.safetensors", "weight_dtype": "default" },
+    "_meta": { "title": "Model: Z-Image-Turbo int8 (6.2 GB)" }
+  },
+  "30": {
+    "class_type": "CLIPLoader",
+    "inputs": { "clip_name": "qwen_3_4b_fp8_mixed.safetensors", "type": "lumina2", "device": "default" },
+    "_meta": { "title": "Text encoder: Qwen3 4B fp8 (5.6 GB)" }
+  },
+  "29": {
+    "class_type": "VAELoader",
+    "inputs": { "vae_name": "ae.safetensors" },
+    "_meta": { "title": "VAE" }
+  },
+  "27": {
+    "class_type": "CLIPTextEncode",
+    "inputs": { "text": "a lighthouse on a cliff at sunset, watercolor", "clip": ["30", 0] },
+    "_meta": { "title": "Prompt" }
+  },
+  "33": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": { "conditioning": ["27", 0] },
+    "_meta": { "title": "Empty negative (cfg 1)" }
+  },
+  "13": {
+    "class_type": "EmptySD3LatentImage",
+    "inputs": { "width": 1024, "height": 1024, "batch_size": 1 },
+    "_meta": { "title": "Size" }
+  },
+  "11": {
+    "class_type": "ModelSamplingAuraFlow",
+    "inputs": { "shift": 3, "sampling": "flow", "model": ["28", 0] },
+    "_meta": { "title": "Shift" }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "seed": 0, "steps": 8, "cfg": 1, "sampler_name": "res_multistep", "scheduler": "simple", "denoise": 1,
+      "model": ["11", 0], "positive": ["27", 0], "negative": ["33", 0], "latent_image": ["13", 0]
+    },
+    "_meta": { "title": "Sampler: 8 steps" }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": { "samples": ["3", 0], "vae": ["29", 0] },
+    "_meta": { "title": "Decode" }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": { "filename_prefix": "z-image-turbo", "images": ["8", 0] },
+    "_meta": { "title": "Save" }
+  }
+}

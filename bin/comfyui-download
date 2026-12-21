@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Downloads the ComfyUI model files of an example into comfyui/models (resumable:
+# run it again if the connection drops). Usage: bin/comfyui-download image|video
+set -euo pipefail
+cd "$(dirname "$0")/.."
+hf="https://huggingface.co/Comfy-Org"
+
+case "${1:-}" in
+  image) # Z-Image-Turbo (Apache 2.0): ~12 GB
+    files=(
+      "diffusion_models $hf/Z-Image-Turbo/resolve/main/split_files/diffusion_models/z_image_turbo_int8_convrot.safetensors"
+      "text_encoders $hf/Z-Image-Turbo/resolve/main/split_files/text_encoders/qwen_3_4b_fp8_mixed.safetensors"
+      "vae $hf/Z-Image-Turbo/resolve/main/split_files/vae/ae.safetensors"
+    ) ;;
+  *)
+    echo "Usage: bin/comfyui-download image" >&2
+    exit 1 ;;
+esac
+
+for entry in "${files[@]}"; do
+  dir="comfyui/models/${entry%% *}"
+  url="${entry#* }"
+  file="$dir/$(basename "$url")"
+  if [ -f "$file" ]; then
+    echo "ok   $file"
+    continue
+  fi
+  mkdir -p "$dir"
+  echo "get  $file"
+  curl -fL -C - --retry 3 -o "$file.part" "$url"
+  mv "$file.part" "$file"
+done
+echo "Done. Start ComfyUI: docker compose --profile media up -d"

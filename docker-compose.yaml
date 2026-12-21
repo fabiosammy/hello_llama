@@ -16,6 +16,22 @@ services:
       - ./ollama:/root/.ollama
       - ./models:/models:ro # Modelfiles and GGUF files for `ollama create`
 
+  # Image and video generation (examples/image, examples/video). Optional:
+  # starts only with `docker compose --profile media up`. The GPU override files
+  # pick the CUDA or ROCm image; this one runs on the CPU (very slow).
+  comfyui:
+    image: yanwk/comfyui-boot:cpu
+    profiles: [media]
+    environment:
+      - 'CLI_ARGS=${COMFYUI_ARGS:-}'
+    ports:
+      - 127.0.0.1:8188:8188
+    volumes:
+      - ./comfyui/models:/root/ComfyUI/models
+      - ./comfyui/input:/root/ComfyUI/input
+      - ./comfyui/output:/root/ComfyUI/output
+      - ./comfyui/user:/root/ComfyUI/user
+      - ./comfyui/cache:/root/.cache
   webui:
     image: ghcr.io/open-webui/open-webui:v0.14.3
     depends_on:
