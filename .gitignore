@@ -6,10 +6,10 @@ models/*.gguf
 # files the examples write
 world.json
 science-index.json
-proposta.md
-fala.wav
+topic.md
+speech.wav
 podcast.wav
 podcast.txt
 comfyui/
-imagem-*.png
+image-*.png
 video-*.webm

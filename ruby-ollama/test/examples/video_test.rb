@@ -19,7 +19,7 @@ class VideoExamplesTest < Minitest::Test
 
   def test_generates_with_frames_steps_and_seed
     Dir.mktmpdir do |dir|
-      out, err, status, requests = run_example('video/gerar_video.rb', '--quadros', '17', '--passos', '20', '--seed', '7',
+      out, err, status, requests = run_example('video/generate_video.rb', '--frames', '17', '--steps', '20', '--seed', '7',
                                                'waves on a beach', chdir: dir, responses: responses)
 
       assert status.success?, err
@@ -35,7 +35,7 @@ class VideoExamplesTest < Minitest::Test
   end
 
   def test_rejects_frames_that_are_not_4n_plus_1
-    _out, err, status, = run_example('video/gerar_video.rb', '--quadros', '30', 'x', responses: {})
+    _out, err, status, = run_example('video/generate_video.rb', '--frames', '30', 'x', responses: {})
 
     refute status.success?
     assert_match(/4n\+1/, err)

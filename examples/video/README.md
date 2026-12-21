@@ -29,9 +29,9 @@ On a 6 GB GPU set `COMFYUI_ARGS=--lowvram` in `.env` and `docker compose --profi
 ## Script
 
 ```bash
-bin/example video/gerar_video.rb "a fox running through a snowy forest, tracking camera"
-bin/example video/gerar_video.rb --expandir "um barco de papel descendo um rio"
-bin/example video/gerar_video.rb --quadros 17 --passos 20 "waves on a beach at sunset"   # quick test
+bin/example video/generate_video.rb "a fox running through a snowy forest, tracking camera"
+bin/example video/generate_video.rb --expand "a paper boat drifting down a river"
+bin/example video/generate_video.rb --frames 17 --steps 20 "waves on a beach at sunset"   # quick test
 ```
 
 Saves `video-<seed>.webm`. The frame count must be 4n+1 (17, 33, 49, 81: 81
@@ -40,7 +40,7 @@ the most; the resolution of the 1.3B model should stay at 832×480 (or 480×832)
 
 ## Expectations
 
-- Minutes per clip, not seconds. Start with `--quadros 17 --passos 20` to
+- Minutes per clip, not seconds. Start with `--frames 17 --steps 20` to
   check that it works, then go up.
 - Small video models are best at simple scenes with one clear movement and a
   camera instruction. Text in the image, hands and fast action are weak.

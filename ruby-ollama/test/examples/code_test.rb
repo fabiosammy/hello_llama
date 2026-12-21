@@ -10,7 +10,7 @@ class CodeExamplesTest < Minitest::Test
 
     assert_equal 'qwen2.5-coder:7b', reviewer.from
     assert_equal({ temperature: 0.2, num_ctx: 16_384 }, reviewer.options)
-    assert_match(/revisor de código/, reviewer.system)
+    assert_match(/senior, straightforward code reviewer/, reviewer.system)
     assert_equal 'system', reviewer.messages.first[:role]
   end
 
@@ -18,10 +18,10 @@ class CodeExamplesTest < Minitest::Test
     Dir.mktmpdir do |dir|
       File.write(File.join(dir, 'a.rb'), "puts 1\n")
       out, err, status, requests = run_example('code/review.rb', File.join(dir, 'a.rb'),
-                                               responses: { '/api/chat' => [200, chat_stream('Tudo ', 'certo.'), 4] })
+                                               responses: { '/api/chat' => [200, chat_stream('All ', 'good.'), 4] })
 
       assert status.success?, err
-      assert_includes out, 'Tudo certo.'
+      assert_includes out, 'All good.'
       body = requests.last.body
       assert_equal 'qwen2.5-coder:7b', body['model']
       assert_equal 0.2, body['options']['temperature']

@@ -1,13 +1,13 @@
-# Modelos de mistura de especialistas (MoE)
+# Mixture of experts (MoE) models
 
-Um modelo de mistura de especialistas divide parte de suas camadas em vários
-"especialistas" e, para cada token, um roteador escolhe só alguns deles. Assim um
-modelo com 35 bilhões de parâmetros no total pode usar apenas 3 bilhões por token.
+A mixture of experts model splits part of its layers into several "experts" and,
+for each token, a router picks only a few of them. That way a model with 35
+billion parameters in total may use only 3 billion per token.
 
-Todos os pesos continuam precisando estar na memória, mas cada token lê só uma
-fração deles. Quando o modelo não cabe na GPU e parte roda na CPU, um MoE costuma
-gerar texto bem mais rápido que um modelo denso do mesmo tamanho total, porque a
-leitura da memória é o gargalo.
+All the weights still have to be in memory, but each token reads only a fraction
+of them. When the model does not fit the GPU and part of it runs on the CPU, a MoE
+usually generates text much faster than a dense model of the same total size,
+because reading memory is the bottleneck.
 
-Em comparação com um modelo denso que usa o mesmo número de parâmetros por token,
-o MoE em geral sabe mais, ao custo de ocupar mais memória.
+Compared with a dense model that uses the same number of parameters per token, a
+MoE usually knows more, at the cost of taking more memory.

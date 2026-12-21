@@ -4,7 +4,7 @@ require "json"
 require_relative "../../ruby-ollama/ollama_api"
 require_relative "../lib/modelfile"
 
-theme = ARGV.first || "um arquipélago onde a magia vem das marés"
+theme = ARGV.first || "an archipelago where magic comes from the tides"
 named = { type: "object", properties: { name: { type: "string" }, description: { type: "string" } },
           required: %w[name description] }
 SCHEMA = {
@@ -22,7 +22,7 @@ SCHEMA = {
 
 storyteller = Modelfile.load("storyteller")
 response = OllamaAPI.new.chat(
-  [{ role: "user", content: "Crie um mundo de fantasia original com o tema: #{theme}. Em português do Brasil." }],
+  [{ role: "user", content: "Create an original fantasy world on the theme: #{theme}." }],
   model: storyteller.from, format: SCHEMA, options: storyteller.options
 )
 abort "Ollama: #{response.code} #{response.body}" unless response.success?
@@ -30,8 +30,8 @@ abort "Ollama: #{response.code} #{response.body}" unless response.success?
 world = JSON.parse(response["message"]["content"])
 File.write("world.json", JSON.pretty_generate(world))
 
-puts "# #{world['name']}", "", "Magia: #{world['magic']}", ""
-puts "Regiões:", world["regions"].map { |r| "- #{r['name']}: #{r['description']}" }, ""
-puts "Facções:", world["factions"].map { |f| "- #{f['name']}: #{f['description']}" }, ""
-puts "Conflito: #{world['conflict']}", "Protagonista: #{world['protagonist']['name']}", ""
+puts "# #{world['name']}", "", "Magic: #{world['magic']}", ""
+puts "Regions:", world["regions"].map { |r| "- #{r['name']}: #{r['description']}" }, ""
+puts "Factions:", world["factions"].map { |f| "- #{f['name']}: #{f['description']}" }, ""
+puts "Conflict: #{world['conflict']}", "Protagonist: #{world['protagonist']['name']}", ""
 puts "Saved to world.json. Now: bin/example fantasy/adventure.rb"
