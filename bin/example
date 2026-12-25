@@ -9,5 +9,10 @@ if [ $# -lt 1 ]; then
   exit 1
 fi
 script="$1"
+# MODEL_TIER from .env (bin/setup writes it), unless the environment sets it
+if [ -z "${MODEL_TIER:-}" ] && [ -f "$root/.env" ]; then
+  MODEL_TIER="$(sed -n 's/^MODEL_TIER=//p' "$root/.env" | tail -n 1)"
+  export MODEL_TIER
+fi
 shift
 BUNDLE_GEMFILE="$root/ruby-ollama/Gemfile" exec bundle exec ruby "$root/examples/$script" "$@"

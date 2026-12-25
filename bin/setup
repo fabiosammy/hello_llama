@@ -3,8 +3,13 @@
 # - COMPOSE_FILE: the compose files of the GPU (amd, nvidia or cpu)
 # - COMFYUI_IMAGE (NVIDIA): CUDA 13.2 for RTX 20xx/GTX 16xx and newer, CUDA 12.6 for
 #   GTX 10xx and older (CUDA 13 dropped Maxwell, Pascal and Volta)
-# - COMFYUI_ARGS=--lowvram on GPUs with 6 GB or less, unless you set it already
+# - COMFYUI_ARGS=--lowvram on GPUs with 6 GB or less
+# - MODEL_TIER (8gb, 6gb or 4gb): which model each example uses, from the
+#   "# tier" lines of models/*.Modelfile
+# - on GPUs under 9 GB and on the CPU, Ollama's memory savers: one request at a time,
+#   flash attention and a q8_0 K/V cache
 # - WEBUI_SECRET_KEY, only when empty
+# A value you already set in .env is kept.
 # Usage: bin/setup [amd|nvidia|cpu]   (no argument: detect the GPU)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -44,6 +49,18 @@ set_var() {
     sed -i "s|^$1=.*|$1=$2|" .env
   else
     echo "$1=$2" >> .env
+  fi
+}
+
+# default_var NAME VALUE REASON: sets NAME unless .env already has a value for it
+default_var() {
+  local current
+  current="$(sed -n "s/^$1=//p" .env | tail -n 1)"
+  if [ -n "$current" ]; then
+    echo "$1: kept ($current)"
+  else
+    set_var "$1" "$2"
+    echo "$1=$2 ($3)"
   fi
 }
 
@@ -95,12 +112,21 @@ if [ "$ram_mb" -lt 15000 ]; then
 fi
 
 if [ "$vram_mb" -gt 0 ] && [ "$vram_mb" -le 6656 ]; then
-  if grep -qE '^COMFYUI_ARGS=' .env; then
-    echo "COMFYUI_ARGS: kept ($(grep -E '^COMFYUI_ARGS=' .env | cut -d= -f2-))"
-  else
-    set_var COMFYUI_ARGS "--lowvram"
-    echo "COMFYUI_ARGS=--lowvram (6 GB or less)"
-  fi
+  default_var COMFYUI_ARGS "--lowvram" "6 GB or less"
+fi
+
+if [ "$vram_mb" -ge 7500 ]; then
+  default_var MODEL_TIER 8gb "8 GB GPU"
+elif [ "$vram_mb" -ge 5500 ]; then
+  default_var MODEL_TIER 6gb "6 GB GPU"
+else
+  default_var MODEL_TIER 4gb "4 GB GPU or CPU"
+fi
+
+if [ "$vram_mb" -lt 9000 ]; then
+  default_var OLLAMA_NUM_PARALLEL 1 "one request at a time: no extra context memory per slot"
+  default_var OLLAMA_FLASH_ATTENTION 1 "needed by the q8_0 cache"
+  default_var OLLAMA_KV_CACHE_TYPE q8_0 "half the memory for the context"
 fi
 
 if ! grep -qE '^WEBUI_SECRET_KEY=.+' .env; then
@@ -113,14 +139,21 @@ fi
 set_var COMPOSE_FILE "$compose_file"
 echo "COMPOSE_FILE=$compose_file"
 
+# The model of each Modelfile for this tier: its "# tier" line, or FROM
+tier="$(sed -n 's/^MODEL_TIER=//p' .env | tail -n 1)"
+pulls=(nomic-embed-text:v1.5 lfm3-audio)
 echo
-if [ "$vram_mb" -ge 7500 ]; then
-  echo "Models for 8 GB: qwen3:8b (chat, science), qwen2.5-coder:7b (code), gemma4:e4b (fantasy, essay), lfm3-audio (audio)"
-elif [ "$vram_mb" -ge 5500 ]; then
-  echo "Models for 6 GB: qwen3:8b (chat, science), qwen2.5-coder:7b (code), gemma4:e2b (fantasy, essay: change the FROM), lfm3-audio (audio)"
-else
-  echo "Models for 4 GB or CPU: qwen3.5:4b (chat), qwen2.5-coder:3b (code), gemma4:e2b (fantasy, essay; slow), lfm3-audio (audio)"
-fi
+echo "Models for MODEL_TIER=$tier:"
+for f in models/*.Modelfile; do
+  model="$(sed -n "s/^# tier $tier: *//p" "$f" | head -n 1)"
+  [ -n "$model" ] || model="$(sed -n 's/^FROM //p' "$f" | head -n 1)"
+  case "$model" in /*) continue ;; esac # a GGUF file, not a library model
+  echo "  $(basename "$f" .Modelfile): $model"
+  [[ " ${pulls[*]} " == *" $model "* ]] || pulls+=("$model")
+done
+echo "  science search: nomic-embed-text:v1.5, audio: lfm3-audio"
+echo "Pull them: for m in ${pulls[*]}; do docker compose exec ollama ollama pull \"\$m\"; done"
+echo "For Open WebUI, create them with the tier's model: bin/example create_models.rb"
 echo "See examples/README.md for each category."
 
 for w in "${warnings[@]}"; do

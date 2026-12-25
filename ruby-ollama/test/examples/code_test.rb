@@ -14,6 +14,21 @@ class CodeExamplesTest < Minitest::Test
     assert_equal 'system', reviewer.messages.first[:role]
   end
 
+  def test_model_tier_picks_the_smaller_model
+    assert_equal 'qwen2.5-coder:7b', Modelfile.load('code-reviewer', tier: '8gb').from
+    assert_equal 'qwen2.5-coder:7b', Modelfile.load('code-reviewer', tier: '6gb').from
+    assert_equal 'qwen2.5-coder:3b', Modelfile.load('code-reviewer', tier: '4gb').from
+    assert_equal 'gemma4:e2b', Modelfile.load('storyteller', tier: '6gb').from
+    assert_raises(ArgumentError) { Modelfile.load('storyteller', tier: '12gb') }
+  end
+
+  def test_every_library_modelfile_has_a_model_per_tier
+    Modelfile.all.reject(&:file?).each do |mf|
+      text = File.read(File.join(Modelfile::DIR, "#{mf.name}.Modelfile"))
+      %w[6gb 4gb].each { |tier| assert_match(/^# tier #{tier}: \S+:\S+$/, text, "#{mf.name} has no #{tier} line") }
+    end
+  end
+
   def test_review_streams_with_the_modelfile_settings
     Dir.mktmpdir do |dir|
       File.write(File.join(dir, 'a.rb'), "puts 1\n")

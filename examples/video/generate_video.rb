@@ -7,11 +7,12 @@
 require "optparse"
 require_relative "../../ruby-ollama/ollama_api"
 require_relative "../lib/comfyui"
+require_relative "../lib/modelfile"
 
 options = { frames: 33, steps: 30, seed: rand(2**31) }
 OptionParser.new do |o|
   o.banner = 'Usage: bin/example video/generate_video.rb [--expand] [--frames N] [--steps N] [--seed N] "prompt"'
-  o.on("--expand", "turn a short idea into a detailed English prompt with qwen3:8b")
+  o.on("--expand", "turn a short idea into a detailed English prompt with the assistant model")
   o.on("--frames N", Integer, "frames, 4n+1 (17, 33, 49, 81); 16 per second")
   o.on("--steps N", Integer, "sampling steps")
   o.on("--seed N", Integer)
@@ -25,8 +26,8 @@ if options[:expand]
   system_prompt = "You write prompts for a text-to-video model. Turn the idea into one English paragraph of at " \
                   "most 60 words: subject, what moves and how, camera movement, setting, lighting. " \
                   "Output only the prompt."
-  prompt = OllamaAPI.new.ask(prompt, system: system_prompt, options: { temperature: 0.7 },
-                                 keep_alive: 0)["response"].strip
+  prompt = OllamaAPI.new.ask(prompt, model: Modelfile.load("assistant").from, system: system_prompt,
+                                     options: { temperature: 0.7 }, keep_alive: 0)["response"].strip
   puts "Prompt: #{prompt}"
 end
 

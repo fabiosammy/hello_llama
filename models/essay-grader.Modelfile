@@ -1,5 +1,7 @@
-# Essay grading on the ENEM rubric, for an 8 GB GPU: Gemma 4 E4B (6.6 GB).
-# 6 GB GPU: change to gemma4:e2b (4.6 GB). See examples/essay/README.md
+# Essay grading on the ENEM rubric: Gemma 4. FROM is the 8 GB model (6.6 GB);
+# MODEL_TIER in .env (set by bin/setup) picks a smaller one. See examples/essay/README.md
+# tier 6gb: gemma4:e2b
+# tier 4gb: gemma4:e2b
 FROM gemma4:e4b
 
 # Low temperature: the same essay should get similar scores every time.

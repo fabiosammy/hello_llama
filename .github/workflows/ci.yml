@@ -30,6 +30,9 @@ jobs:
           shellcheck bin/setup bin/example bin/comfyui-download
           for gpu in cpu amd nvidia; do bin/setup "$gpu"; done
           grep -qE '^WEBUI_SECRET_KEY=[0-9a-f]{64}$' .env
+          # no GPU memory found on the runner: the smallest tier and Ollama's memory savers
+          grep -qx 'MODEL_TIER=4gb' .env
+          grep -qx 'OLLAMA_KV_CACHE_TYPE=q8_0' .env
           rm .env
       - name: docker compose config (cpu, amd, nvidia)
         run: |
@@ -43,6 +46,7 @@ jobs:
           # the models folder is mounted for `ollama create`, and the memory savers are passed on
           docker compose -f docker-compose.yaml config | grep -q 'target: /models'
           docker compose -f docker-compose.yaml config | grep -q 'OLLAMA_KV_CACHE_TYPE'
+          docker compose -f docker-compose.yaml config | grep -q 'OLLAMA_NUM_PARALLEL'
           grep -q '^FROM /models/.*\.gguf$' models/muse-glimmer-lite.Modelfile
           # ComfyUI (--profile media) gets the image of each GPU
           docker compose -f docker-compose.yaml --profile media config --images | grep -x 'yanwk/comfyui-boot:cpu'

@@ -7,7 +7,7 @@ each.
 | GPU | Model | Size |
 |-----|-------|------|
 | 8 GB | `gemma4:e4b` | 6.6 GB |
-| 6 GB | `gemma4:e2b` (change the `FROM` of the Modelfile) | 4.6 GB |
+| 6 GB, 4 GB or CPU (`MODEL_TIER=6gb` or `4gb`) | `gemma4:e2b` | 4.6 GB |
 
 Gemma 4 is among the small models that write and understand many languages
 best, so the essay can be in English, Portuguese or another language: the
@@ -47,7 +47,7 @@ bin/example essay/grade.rb examples/essay/sample.txt "The challenges of digital 
 ## In Open WebUI
 
 ```bash
-docker compose exec ollama ollama create essay-grader -f /models/essay-grader.Modelfile
+bin/example create_models.rb   # creates essay-grader (and the others) with your MODEL_TIER's model
 ```
 
 Pick `essay-grader` and paste the essay. There the answer is free text (not the

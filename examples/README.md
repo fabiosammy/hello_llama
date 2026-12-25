@@ -1,15 +1,36 @@
 # Examples for modest hardware
 
-Each folder is one kind of task, with the models that fit a **6–8 GB laptop GPU**
-(the RX 6600M and RTX 4050 this project was tested on), Modelfiles with the
-settings for that task, and Ruby scripts to try it.
+Each folder is one kind of task, with the models that fit a **4–8 GB GPU**
+(the RX 6600M and RTX 4050 laptops this project was tested on, a GTX 1080 or
+1060), Modelfiles with the settings for that task, and Ruby scripts to try it.
 
-| Category | Folder | Models | Memory |
+## Models per GPU
+
+Each Modelfile in [`models/`](../models) has the model for an 8 GB GPU in `FROM`
+and a smaller one for each tier. `bin/setup` writes your tier (`MODEL_TIER` in
+`.env`) and `bin/example` passes it to the scripts:
+
+| Modelfile | Used by | `8gb` | `6gb` | `4gb` (or CPU) |
+|-----------|---------|-------|-------|----------------|
+| `assistant` | hello, podcast, image and video prompts | `qwen3:8b` | `qwen3:8b` | `qwen3:4b` |
+| `code-reviewer` | code | `qwen2.5-coder:7b` | `qwen2.5-coder:7b` | `qwen2.5-coder:3b` |
+| `storyteller` | fantasy | `gemma4:e4b` | `gemma4:e2b` | `gemma4:e2b` |
+| `science-writer` | science | `qwen3:8b` | `qwen3:8b` | `qwen3:4b` |
+| `essay-grader` | essay | `gemma4:e4b` | `gemma4:e2b` | `gemma4:e2b` |
+
+`MODEL_TIER=4gb bin/example hello.rb` tries another tier once. Open WebUI and
+`ollama run` use models created in Ollama: `bin/example create_models.rb`
+creates `storyteller`, `essay-grader`... with your tier's model (pull the base
+models first; it says which are missing).
+
+## Categories
+
+| Category | Folder | Models (8 GB / smaller tiers) | Memory |
 |----------|--------|--------|--------|
-| Code: review, commit messages | [`code/`](code/README.md) | `qwen2.5-coder:7b` | 4.7 GB |
-| Fantasy fiction: worlds, interactive adventure | [`fantasy/`](fantasy/README.md) | `gemma4:e4b` (8 GB) / `gemma4:e2b` (6 GB) | 6.6 / 4.6 GB |
-| Scientific text: answers grounded on your sources, with citations | [`science/`](science/README.md) | `qwen3:8b` + `nomic-embed-text` | 5.2 + 0.3 GB |
-| Essay (ENEM rubric): essay prompts and grading on the 5 competencies | [`essay/`](essay/README.md) | `gemma4:e4b` (8 GB) / `gemma4:e2b` (6 GB) | 6.6 / 4.6 GB |
+| Code: review, commit messages | [`code/`](code/README.md) | `qwen2.5-coder:7b` / `3b` | 4.7 / 1.9 GB |
+| Fantasy fiction: worlds, interactive adventure | [`fantasy/`](fantasy/README.md) | `gemma4:e4b` / `e2b` | 6.6 / 4.6 GB |
+| Scientific text: answers grounded on your sources, with citations | [`science/`](science/README.md) | `qwen3:8b` / `4b` + `nomic-embed-text` | 5.2 / 2.5 + 0.3 GB |
+| Essay (ENEM rubric): essay prompts and grading on the 5 competencies | [`essay/`](essay/README.md) | `gemma4:e4b` / `e2b` | 6.6 / 4.6 GB |
 | Audio: speech, transcription, translation, a narrated podcast | [`audio/`](audio/README.md) | `lfm3-audio` | 1.7 GB |
 | Images: text to image, prompt expansion | [`image/`](image/README.md) | Z-Image-Turbo int8 on ComfyUI | 6.2 GB (+5.6 GB encoder, swapped) |
 | Video: short text-to-video clips | [`video/`](video/README.md) | Wan 2.1 T2V 1.3B on ComfyUI | 2.8 GB (+6.7 GB encoder, swapped) |

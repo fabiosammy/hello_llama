@@ -12,6 +12,7 @@ class SetupTest < Minitest::Test
       FileUtils.mkdir_p(File.join(dir, 'bin'))
       FileUtils.cp(File.join(ROOT, 'bin/setup'), File.join(dir, 'bin/setup'))
       FileUtils.cp(File.join(ROOT, '.env.example'), dir)
+      FileUtils.cp_r(File.join(ROOT, 'models'), dir)
       File.write(File.join(dir, '.env'), File.read(File.join(dir, '.env.example')) + env_lines) if env_lines
       fake_bin = File.join(dir, 'fake-bin')
       FileUtils.mkdir_p(fake_bin)
@@ -40,7 +41,10 @@ class SetupTest < Minitest::Test
     assert_equal '--lowvram', env['COMFYUI_ARGS']
     assert_equal 'docker-compose.yaml:docker-compose-nvidia.yaml', env['COMPOSE_FILE']
     assert_match(/\A[0-9a-f]{64}\z/, env['WEBUI_SECRET_KEY'])
-    assert_includes out, 'Models for 6 GB'
+    assert_equal '6gb', env['MODEL_TIER']
+    assert_includes out, 'Models for MODEL_TIER=6gb'
+    assert_includes out, 'storyteller: gemma4:e2b'
+    assert_small_gpu_defaults env
     assert_match(/no fast FP16/, err)
     refute_match(/driver 570/, err)
   end
@@ -50,7 +54,9 @@ class SetupTest < Minitest::Test
 
     assert_equal 'yanwk/comfyui-boot:cu126-slim', env['COMFYUI_IMAGE']
     assert_nil env['COMFYUI_ARGS']
-    assert_includes out, 'Models for 8 GB'
+    assert_equal '8gb', env['MODEL_TIER']
+    assert_includes out, 'storyteller: gemma4:e4b'
+    assert_small_gpu_defaults env
     assert_match(/driver 570 or newer.*580 is the last/, err)
   end
 
@@ -59,15 +65,30 @@ class SetupTest < Minitest::Test
 
     assert_equal 'yanwk/comfyui-boot:cu132-slim', env['COMFYUI_IMAGE']
     assert_equal '--lowvram', env['COMFYUI_ARGS']
+    assert_equal '6gb', env['MODEL_TIER']
     refute_match(/FP16/, err)
   end
 
-  def test_keeps_comfyui_args_already_set
+  def test_keeps_values_already_set
     out, _err, env = setup_run(nvidia: 'NVIDIA GeForce GTX 1060 6GB, 6144, 6.1, 580.95.05',
-                               env_lines: "COMFYUI_ARGS=--novram\n")
+                               env_lines: "COMFYUI_ARGS=--novram\nMODEL_TIER=4gb\nOLLAMA_KV_CACHE_TYPE=q4_0\n")
 
     assert_equal '--novram', env['COMFYUI_ARGS']
     assert_includes out, 'COMFYUI_ARGS: kept (--novram)'
+    assert_equal '4gb', env['MODEL_TIER']
+    assert_includes out, 'storyteller: gemma4:e2b'
+    assert_includes out, 'science-writer: qwen3:4b'
+    assert_equal 'q4_0', env['OLLAMA_KV_CACHE_TYPE']
+    assert_equal '1', env['OLLAMA_NUM_PARALLEL']
+  end
+
+  def test_big_gpu_keeps_ollama_defaults
+    out, _err, env = setup_run(nvidia: 'NVIDIA GeForce RTX 4090, 24564, 8.9, 595.10')
+
+    assert_equal '8gb', env['MODEL_TIER']
+    assert_equal '', env['OLLAMA_NUM_PARALLEL']
+    assert_equal '', env['OLLAMA_KV_CACHE_TYPE']
+    refute_includes out, 'OLLAMA_NUM_PARALLEL='
   end
 
   def test_amd_reads_vram_from_sysfs
@@ -76,7 +97,7 @@ class SetupTest < Minitest::Test
     assert_includes out, 'GPU: AMD, 8176 MiB'
     assert_equal 'docker-compose.yaml:docker-compose-amd.yaml', env['COMPOSE_FILE']
     assert_nil env['COMFYUI_ARGS']
-    assert_includes out, 'Models for 8 GB'
+    assert_equal '8gb', env['MODEL_TIER']
   end
 
   def test_cpu
@@ -84,6 +105,17 @@ class SetupTest < Minitest::Test
 
     assert_equal 'docker-compose.yaml', env['COMPOSE_FILE']
     assert_nil env['COMFYUI_IMAGE']
-    assert_includes out, 'Models for 4 GB or CPU'
+    assert_equal '4gb', env['MODEL_TIER']
+    assert_includes out, 'code-reviewer: qwen2.5-coder:3b'
+    assert_includes out, 'assistant: qwen3:4b'
+    refute_includes out, 'muse-glimmer-lite'
+    assert_small_gpu_defaults env
+  end
+
+  private
+
+  def assert_small_gpu_defaults(env)
+    assert_equal({ 'OLLAMA_NUM_PARALLEL' => '1', 'OLLAMA_FLASH_ATTENTION' => '1', 'OLLAMA_KV_CACHE_TYPE' => 'q8_0' },
+                 env.slice('OLLAMA_NUM_PARALLEL', 'OLLAMA_FLASH_ATTENTION', 'OLLAMA_KV_CACHE_TYPE'))
   end
 end
