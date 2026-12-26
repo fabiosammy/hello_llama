@@ -17,7 +17,7 @@ temperature 0.2 (similar grading every time) and a system prompt with the five
 competencies.
 
 ```bash
-docker compose exec ollama ollama pull gemma4:e4b
+bin/pull gemma4:e4b   # or bin/pull: the models of your MODEL_TIER
 ```
 
 ## Scripts

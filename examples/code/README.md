@@ -8,7 +8,7 @@
 | Hard problems, slow | `muse-glimmer-lite` | 13 GB | GPU + CPU, see the main README |
 
 ```bash
-docker compose exec ollama ollama pull qwen2.5-coder:7b
+bin/pull qwen2.5-coder:7b   # or bin/pull: the models of your MODEL_TIER
 ```
 
 ## Scripts

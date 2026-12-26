@@ -183,7 +183,6 @@ echo "COMPOSE_FILE=$compose_file"
 
 # The model of each Modelfile for this tier: its "# tier" line, or FROM
 tier="$(sed -n 's/^MODEL_TIER=//p' .env | tail -n 1)"
-pulls=(nomic-embed-text:v1.5 lfm3-audio)
 echo
 echo "Models for MODEL_TIER=$tier:"
 for f in models/*.Modelfile; do
@@ -191,10 +190,9 @@ for f in models/*.Modelfile; do
   [ -n "$model" ] || model="$(sed -n 's/^FROM //p' "$f" | head -n 1)"
   case "$model" in /*) continue ;; esac # a GGUF file, not a library model
   echo "  $(basename "$f" .Modelfile): $model"
-  [[ " ${pulls[*]} " == *" $model "* ]] || pulls+=("$model")
 done
 echo "  science search: nomic-embed-text:v1.5, audio: lfm3-audio"
-echo "Pull them: for m in ${pulls[*]}; do docker compose exec ollama ollama pull \"\$m\"; done"
+echo "Pull them (after docker compose up -d): bin/pull"
 echo "For Open WebUI, create them with the tier's model: bin/example create_models.rb"
 echo "See examples/README.md for each category."
 

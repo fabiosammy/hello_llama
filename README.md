@@ -1,28 +1,58 @@
-# WebUi
+# hello_llama
+
+Local language models on a modest machine: [Ollama](https://ollama.com) and [Open WebUI](https://github.com/open-webui/open-webui) by docker compose, [Continue](https://www.continue.dev/) in the editor, a small Ruby client and examples by task (code, fiction, scientific text, essays, audio, images, video) sized for **4–8 GB GPUs**.
 
 <img src="./readme/webui-screenshot.png">
 
+# Quick start
+
+```bash
+bin/setup                          # detects the GPU and writes .env
+docker compose up -d               # Ollama and Open WebUI
+(cd ruby-ollama && bundle install) # once: the gems of the scripts below
+bin/pull                           # the models of your GPU's tier
+bin/check                          # is it working, and how fast
+bin/example hello.rb "Why is the sky blue?"
+```
+
+Then open [http://localhost:8080](http://localhost:8080), create your account and pick a model in the upper left corner. For the editor, see [Continue](#continue).
+
+On NVIDIA, install the container toolkit first ([NVIDIA](#nvidia)). The scripts need Ruby 4 (`ruby-ollama/.ruby-version`); without it, pull the models `bin/setup` lists with `docker compose exec ollama ollama pull <model>`.
+
 # Requirements
 
-* Tested on a laptop with an AMD GPU, the Radeon RX 6600M.
-* Tested on a laptop with an NVIDIA GPU, the RTX 4050
-* At least 100GB of free space
-* Versions: Ollama `0.40.25`, Open WebUI `v0.14.3` (pinned in the compose files)
+* Docker with the compose plugin, on Linux.
+* At least 100 GB of free disk (the models live in `ollama/`).
+* A GPU helps a lot but is optional: everything runs on the CPU, slowly.
+* Tested on laptops with an AMD Radeon RX 6600M and an NVIDIA RTX 4050; tuned for a GTX 1060 6 GB and a GTX 1080 8 GB too.
+* Versions: Ollama `0.40.25`, Open WebUI `v0.14.3` (pinned in the compose files).
 
 Take a look on the presentation about this project:
 * [Google Slides](https://docs.google.com/presentation/d/16DHr4MDp82253BK_NwK5WyROz9VydePBUGW5eSJQvqg/edit?usp=sharing)
 * [Youtube video](https://www.youtube.com/live/2p0q78q7DuQ)
 
-# Installing
+# Setup
 
-`docker-compose.yaml` runs everything on the CPU (slow, but works anywhere). For a GPU, an override file goes on top of it:
+## bin/setup
 
-- For NVIDIA: `docker-compose-nvidia.yaml` (prepare the environment below first)
-- For AMD: `docker-compose-amd.yaml` (ROCm; `bin/setup` reads the GPU's GFX version and sets `HSA_OVERRIDE_GFX_VERSION` in `.env`, so ROCm accepts a card it does not list, like the RX 6600M, as the closest one it does)
+`docker-compose.yaml` runs everything on the CPU (slow, but works anywhere). For a GPU, an override file goes on top of it: `docker-compose-nvidia.yaml` or `docker-compose-amd.yaml` (ROCm). `bin/setup` detects the GPU and writes the choice (`COMPOSE_FILE`) to `.env`, so every command is just `docker compose ...`:
 
-`bin/setup` detects the GPU and writes the choice (`COMPOSE_FILE`) to `.env`, so every command below is just `docker compose ...`.
+```bash
+bin/setup          # detects the GPU; or: bin/setup amd | nvidia | cpu
+```
 
-<img src="https://upload.wikimedia.org/wikipedia/sco/thumb/2/21/Nvidia_logo.svg/351px-Nvidia_logo.svg.png?20150924223142" width="50" heigth="50"> If you use NVIDIA, prepare your environment:
+It shows the GPU, its memory, compute capability and driver, the RAM and the free disk, warns about known problems (an old driver, a GPU CUDA 13 no longer supports), generates the Open WebUI secret key (`WEBUI_SECRET_KEY`: it signs the logins, so it must not change between restarts) and fits the setup to the GPU:
+
+* `MODEL_TIER`: `8gb`, `6gb` or `4gb` (a 4 GB GPU or the CPU). Each Modelfile in `models/` has its 8 GB model in `FROM` and a smaller one per tier (`# tier 6gb: gemma4:e2b`); the examples, `bin/pull` and `bin/check` use the model of your tier. The table is in [`examples/README.md`](examples/README.md#models-per-gpu).
+* Under 9 GB and on the CPU, Ollama's memory savers: `OLLAMA_NUM_PARALLEL=1` (every parallel request gets its own context memory), flash attention and a `q8_0` K/V cache (half the memory of the context, little quality loss); `bin/check` confirms Ollama got them.
+* On 6 GB or less, `COMFYUI_ARGS=--lowvram` for images and video.
+* NVIDIA: the ComfyUI image for the GPU's CUDA version (`COMFYUI_IMAGE`). AMD: `HSA_OVERRIDE_GFX_VERSION` from the GPU's GFX version.
+
+Running it again keeps the key and every value you set by hand, and updates the rest. After changing `.env`, `docker compose up -d` recreates the containers that use it.
+
+## NVIDIA
+
+Install the NVIDIA Container Toolkit, so Docker can hand the GPU to the containers:
 
 1. Configure the repository
 
@@ -35,81 +65,46 @@ curl -s -L https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-contai
 sudo apt-get update
 ```
 
-2. Install the NVIDIA Container Toolkit packages
+2. Install the packages
 
 ```bash
 sudo apt-get install -y nvidia-container-toolkit
 ```
 
-3. Configure Docker to use Nvidia driver
+3. Configure Docker to use the NVIDIA runtime
 
 ```bash
 sudo nvidia-ctk runtime configure --runtime=docker
 sudo systemctl restart docker
 ```
-4. If you encounter the
 
-`no nvidia devices detected by library /usr/lib/x86_64-linux-gnu/libcuda.so`
+If Ollama then says `no nvidia devices detected by library /usr/lib/x86_64-linux-gnu/libcuda.so`, set `no-cgroups = false` in `/etc/nvidia-container-runtime/config.toml` and restart Docker (`sudo systemctl restart docker`). More about it: https://github.com/ollama/ollama/issues/6840
 
-you can solve by editing `/etc/nvidia-container-runtime/config.toml` as:
-
-```bash
-sudo nano  /etc/nvidia-container-runtime/config.toml
-```
-
-change `no-cgroups = false`
-
-save the file and restart docker:
-
-```bash
-sudo systemctl restart docker
-```
-
-more about it: https://github.com/ollama/ollama/issues/6840
-
-5. Older cards (GTX 10xx "Pascal" like the GTX 1060 6 GB and GTX 1080 8 GB, and GTX 9xx):
+Older cards (GTX 10xx "Pascal" like the GTX 1060 6 GB and GTX 1080 8 GB, and GTX 9xx):
 
 * Ollama uses them with driver **570 or newer**, and **580 is the last driver branch NVIDIA ships for them**: stay on 570–580.
 * CUDA 13 no longer supports them, so ComfyUI (images and video) needs its CUDA 12.6 image: `bin/setup` reads the GPU's compute capability and picks it (`COMFYUI_IMAGE` in `.env`).
 * They have no fast FP16, bf16 or int8/fp8 units: text models run well (Ollama's quantized kernels use the int8 dot product Pascal has), image and video models run slowly.
 
-Now you can run the project
+## AMD
 
-First, create the `.env` file: it picks the compose files for your GPU and generates the Open WebUI secret key (it signs the logins, so it must not change between restarts):
+ROCm runs only on the cards it lists. `bin/setup` reads the GPU's GFX version from `/sys/class/kfd` and sets `HSA_OVERRIDE_GFX_VERSION` in `.env`, so ROCm accepts a card it does not list as the closest one it does: the RX 6600M (gfx1032) runs as a gfx1030 (`10.3.0`), RDNA3 iGPUs like the 780M as a gfx1100 (`11.0.0`). On a laptop it takes the discrete GPU, not the one in the CPU. A card ROCm lists gets no override.
 
-```bash
-bin/setup          # detects the GPU; or: bin/setup amd | nvidia | cpu
-```
+# Models
 
-It also shows the GPU, its memory, compute capability and driver, the RAM and the free disk, and warns about known problems (an old driver, a GPU CUDA 13 no longer supports). Then it fits the setup to the GPU memory:
-
-* `MODEL_TIER`: `8gb`, `6gb` or `4gb` (a 4 GB GPU or the CPU). Each Modelfile in `models/` has its 8 GB model in `FROM` and a smaller one per tier (`# tier 6gb: gemma4:e2b`); the examples use the model of your tier, and `bin/setup` lists them with the command to pull them.
-* Under 9 GB and on the CPU, Ollama's memory savers: `OLLAMA_NUM_PARALLEL=1` (every parallel request gets its own context memory), flash attention and a `q8_0` K/V cache (half the memory of the context, little quality loss); `bin/check` confirms Ollama got them.
-* On 6 GB or less, `COMFYUI_ARGS=--lowvram` for images and video.
-
-Running it again keeps the key and every value you set by hand, and updates the rest.
-
-Then, spin up the services, ollama and open-webui:
+`bin/pull` downloads the models of your `MODEL_TIER`: the model of each Modelfile, `nomic-embed-text:v1.5` for embeddings (science search, Continue) and `lfm3-audio` for audio. It skips those already pulled and shows the progress. With names, it pulls those instead:
 
 ```bash
-docker compose up
+bin/pull                          # the models of your tier
+bin/pull qwen2.5-coder:1.5b-base  # Continue's autocomplete model
+MODEL_TIER=4gb bin/pull           # another tier
 ```
 
-Now, in a new terminal, connect to the ollama container, and then download the models that you need, we recommend the combination below:
+With more VRAM, try `qwen3:14b` or `gemma4:12b` for chat and `qwen2.5-coder:7b-base` for autocomplete. A reasoning model: `bin/pull deepseek-r1:8b`, then `docker compose exec ollama ollama run deepseek-r1:8b` (`/bye` leaves); Open WebUI and Continue list it too. More models: [https://ollama.com/library](https://ollama.com/library)
 
-```
-docker compose exec ollama bash
-ollama pull qwen3:8b
-ollama pull qwen2.5-coder:1.5b-base
-ollama pull nomic-embed-text:v1.5
-```
+# Checking
 
-The qwen3 model for chat (about 5GB, fits a 6GB/8GB laptop GPU), the qwen2.5-coder base model for autocomplete and the nomic-embed-text model for embeddings (an approach to reduce the complexity).
-If you have more VRAM, try `qwen3:14b` or `gemma4:12b` for chat and `qwen2.5-coder:7b-base` for autocomplete.
-
-You can check more models here: [https://ollama.com/library](https://ollama.com/library)
-
-Then check the machine with the services running:
+With the services running:
 
 ```bash
 bin/check          # or: bin/check qwen3:4b gemma4:e2b   or: MODEL_TIER=4gb bin/check
@@ -117,34 +112,17 @@ bin/check          # or: bin/check qwen3:4b gemma4:e2b   or: MODEL_TIER=4gb bin/
 
 It says whether Ollama answers and runs with the memory savers of `.env` (from its log: it warns when the container was not recreated after a change, or when the GPU does not support flash attention), which models of your `MODEL_TIER` are missing, and, for each pulled one, the load time, the prompt and answer speed in tokens per second, and how much of it fits in the GPU at the context of its Modelfile (below 100%, the rest runs on the CPU). It also tries the embeddings, the voice and ComfyUI when they are there. It unloads the loaded models first, to measure one model at a time, and exits 1 when something fails.
 
-Then, go to [http://localhost:8080](http://localhost:8080) and setup your account and then start using ollama after selecting the model on the list in the left upper corner.
+# Open WebUI
 
-Also, check the `continue-config.yaml` file in the root of this repo for more information about how to configure the continue extension.
-Copy it to `~/.continue/config.yaml` (the old `config.json` format is deprecated by Continue).
-To keep the code local, also turn off the Continue telemetry in the extension settings.
-You can grab more information about the continue integration with ollama [here](https://ollama.com/blog/continue-code-assistant) and [here](https://www.continue.dev/)
-
-# Deepseek variance
-
-The openai breaker, easy:
+[http://localhost:8080](http://localhost:8080): create your account (the first one is the admin) and pick a model in the upper left corner. To get the models of the examples there, with their settings and system prompts (`storyteller`, `essay-grader`, `code-reviewer`...), create them in Ollama with your tier's model:
 
 ```bash
-docker compose exec ollama bash
-ollama pull deepseek-r1:8b
-exit
+bin/example create_models.rb
 ```
 
-The continue will list the new model in the vscode. Or you could just try it our in the container
+# Continue
 
-```bash
-docker compose exec ollama bash
-ollama run deepseek-r1:8b
->>> Send a message (/? for help)
->>> Hey, can you give me a ruby example on how to interact with the ollama api?
-...
->>> /bye
-exit
-```
+`continue-config.yaml` configures the [Continue](https://www.continue.dev/) extension for VS Code and JetBrains: chat with any model Ollama has (`AUTODETECT`), autocomplete with `qwen2.5-coder:1.5b-base` and embeddings with `nomic-embed-text:v1.5`. Pull the autocomplete model (`bin/pull qwen2.5-coder:1.5b-base`) and copy the file to `~/.continue/config.yaml` (the old `config.json` format is deprecated by Continue). To keep the code local, also turn off the Continue telemetry in the extension settings. More about it [here](https://ollama.com/blog/continue-code-assistant) and [here](https://www.continue.dev/).
 
 # Muse Glimmer 1.5 (a big model)
 
@@ -153,7 +131,7 @@ exit
 It is made for a **24 GB GPU or a 32 GB Mac** (19 GB download). On the 6–8 GB laptop GPUs it still runs, with Ollama splitting it between GPU and CPU, but it needs about 24 GB of RAM + VRAM and it is dense (all 30B parameters work on every token), so expect a few tokens per second.
 
 ```bash
-docker compose exec ollama ollama pull muse-glimmer-1.5
+bin/pull muse-glimmer-1.5
 docker compose exec ollama ollama run muse-glimmer-1.5 --verbose   # prints the tokens/s
 docker compose exec ollama ollama ps                               # how much went to the GPU
 ```
@@ -189,7 +167,7 @@ No version fits a 6–8 GB GPU: the smallest quantization is 10.7 GB. But it can
    ```
 
    `ollama create` copies the weights into `ollama/`, so you can delete the `.gguf` in `models/` afterwards.
-3. **Halve the context cache**: `OLLAMA_FLASH_ATTENTION=1` and `OLLAMA_KV_CACHE_TYPE=q8_0` in `.env` (`bin/setup` sets them on GPUs under 9 GB), then `docker compose up -d`. Small gain for this model (32k of context ≈ 0.2 GB in q8), bigger for others, and it applies to every model.
+3. **Halve the context cache**: `OLLAMA_FLASH_ATTENTION=1` and `OLLAMA_KV_CACHE_TYPE=q8_0` in `.env` (`bin/setup` sets them on GPUs under 9 GB), then `docker compose up -d` (`bin/check` confirms Ollama got them). Small gain for this model (32k of context ≈ 0.2 GB in q8), bigger for others, and it applies to every model.
 4. **The draft model** of the official package speeds up the generation (it guesses tokens the big model only checks) but takes 1.9 GB. Which is better on your machine, only measuring says: turn it off with `/set parameter draft_num_predict 0` in `ollama run`, or `options: { draft_num_predict: 0 }` from Ruby, and compare the tokens/s of `--verbose`.
 5. **The machine**: what runs on the CPU is limited by the RAM speed, since each token reads all the weights. 32 GB of RAM, dual channel, plugged in, performance mode, and close the browser (it uses the GPU too).
 
@@ -268,4 +246,9 @@ Read the release notes before merging an Open WebUI upgrade, and follow the "Upg
 
 # Troubleshooting
 
-* you can check the files on [https://github.com/open-webui/open-webui](https://github.com/open-webui/open-webui) to see if anythings there help you own setup
+* **Ollama runs on the CPU** (`bin/check` shows `in GPU` at 0%, or `docker compose exec ollama ollama ps` says `100% CPU`): check that `COMPOSE_FILE` in `.env` has the GPU's override file (`bin/setup` again) and read `docker compose logs ollama` from the start. NVIDIA: the container toolkit and the `no-cgroups` fix above, and a driver of 570 or newer on GTX 10xx. AMD: `HSA_OVERRIDE_GFX_VERSION` (see [AMD](#amd)).
+* **A model is slow**: when `bin/check` shows less than 100% in the GPU, the rest runs on the CPU. A smaller `MODEL_TIER`, a smaller `num_ctx`, or closing programs that use the GPU (the browser too) helps.
+* **A change in `.env` did nothing**: `docker compose up -d` recreates the containers with it; `bin/check` warns when Ollama still runs with the old values.
+* **Everybody was logged out of Open WebUI**: `WEBUI_SECRET_KEY` changed. Keep it stable (`bin/setup` never replaces it).
+* **The disk is full**: the models are in `ollama/`. `docker compose exec ollama ollama list` shows them with their sizes, `docker compose exec ollama ollama rm <model>` removes one.
+* Open WebUI problems: its issues and docs at [https://github.com/open-webui/open-webui](https://github.com/open-webui/open-webui).

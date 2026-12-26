@@ -70,7 +70,7 @@ class CheckExampleTest < Minitest::Test
       assert_includes out, 'ok   gemma4:e2b (essay-grader, storyteller)'
       assert_includes out, 'warn qwen2.5-coder:7b is not pulled (code-reviewer)'
       assert_includes out, 'ok   lfm3-audio (audio)'
-      assert_includes out, 'ollama pull "$m"'
+      assert_includes out, 'Pull them: bin/pull'
       # speed: the loaded model is unloaded first, each one is unloaded after
       assert_includes out, 'Unloading llama3:latest'
       assert_match(/qwen3:8b\s+2\.0 s\s+400\.0 tok\/s\s+32\.0 tok\/s\s+100%\s+16384/, out)

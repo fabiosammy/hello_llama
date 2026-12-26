@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Pulls the models the examples need for your MODEL_TIER (the Modelfiles' models,
+# the embeddings and the voice), skipping those already pulled. See examples/pull.rb.
+# Usage: bin/pull [model ...]   (no model: those of your MODEL_TIER)
+set -euo pipefail
+exec "$(dirname "$0")/example" pull.rb "$@"
