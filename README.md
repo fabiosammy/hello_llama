@@ -24,6 +24,7 @@ On NVIDIA, install the container toolkit first ([NVIDIA](#nvidia)). The scripts 
 * Docker with the compose plugin, on Linux.
 * At least 100 GB of free disk (the models live in `ollama/`).
 * A GPU helps a lot but is optional: everything runs on the CPU, slowly.
+* Only for `bin/compare`: Node.js 20 or newer (`npx`).
 * Tested on laptops with an AMD Radeon RX 6600M and an NVIDIA RTX 4050; tuned for a GTX 1060 6 GB and a GTX 1080 8 GB too.
 * Versions: Ollama `0.40.25`, Open WebUI `v0.14.3` (pinned in the compose files).
 
@@ -111,6 +112,28 @@ bin/check          # or: bin/check qwen3:4b gemma4:e2b   or: MODEL_TIER=4gb bin/
 ```
 
 It says whether Ollama answers and runs with the memory savers of `.env` (from its log: it warns when the container was not recreated after a change, or when the GPU does not support flash attention), which models of your `MODEL_TIER` are missing, and, for each pulled one, the load time, the prompt and answer speed in tokens per second, and how much of it fits in the GPU at the context of its Modelfile (below 100%, the rest runs on the CPU). It also tries the embeddings, the voice and ComfyUI when they are there. It unloads the loaded models first, to measure one model at a time, and exits 1 when something fails.
+
+# Comparing models
+
+`bin/check` measures speed. To see which model answers better on your machine, `bin/compare` runs the tasks of the examples on several models with [promptfoo](https://www.promptfoo.dev) and shows the answers side by side:
+
+```bash
+bin/pull qwen3:4b gemma4:e2b llama3.2:3b     # the models, and qwen3:4b, the judge
+bin/compare qwen3:4b gemma4:e2b llama3.2:3b  # a table in the terminal, then:
+bin/compare view                             # the answers side by side in the browser
+```
+
+* The tasks are in [`compare/tests.yaml`](compare/tests.yaml): a sum, a code review, an essay grade, a cited answer from the science sources, a fantasy scene, some of them in Portuguese. Each one runs with the system prompt and the parameters of its Modelfile in `models/`, the same as the examples. Add your own tasks there: they say more about your use than any public benchmark.
+* Each answer gets checks: plain ones (the right time, the three options of the scene, valid JSON for the essay) and `llm-rubric`, where a local model grades the answer. That judge is small (`qwen3:4b`, `GRADER=qwen3:8b bin/compare ...` for a better one), so read the answers yourself before choosing.
+* One request at a time, so the times mean something; Ollama may still swap models between tasks when they do not fit together in the GPU.
+* Everything stays on your machine: no telemetry and no sharing (`bin/compare` turns them off). Any `promptfoo eval` option works after the models, e.g. `bin/compare qwen3:4b --repeat 3`.
+
+Other ways to compare:
+
+* Speed of the weights alone, with llama.cpp: [`llama-bench`](https://github.com/ggml-org/llama.cpp/tree/master/tools/llama-bench) (prompt and generation tokens per second, at several context depths). Its numbers are higher than Ollama's on the same GPU: compare one tool with itself.
+* Your own blind votes: the Arena model of [Open WebUI's evaluation](https://docs.openwebui.com/features/evaluation) picks a model at random for each answer and ranks them by your thumbs up or down.
+* Standard benchmarks on local models: [Inspect](https://inspect.aisi.org.uk/providers.html) (`--model ollama/qwen3:4b`, with [inspect_evals](https://ukgovernmentbeis.github.io/inspect_evals/)) and EleutherAI's [lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness) (generative tasks through Ollama's OpenAI API). Use `--limit`: a whole benchmark takes hours on a small GPU.
+* Other people's numbers: [LocalScore](https://www.localscore.ai) compares GPUs, the [Open PT LLM Leaderboard](https://huggingface.co/spaces/eduagarcia/open_pt_llm_leaderboard) compares models in Portuguese (ENEM, OAB...).
 
 # Open WebUI
 
@@ -217,7 +240,7 @@ The client uses `OLLAMA_HOST` (`host:port`), like the `ollama` CLI, when it is s
 
 [`examples/`](examples/README.md) has one folder per kind of task, with the models that fit a 4–8 GB GPU (by `MODEL_TIER`), their settings and Ruby scripts to try them: `bin/example hello.rb`.
 
-The GitHub Actions CI (`.github/workflows/ci.yml`) runs these tests (`bin/check` against a fake Ollama) and checks the compose files and `bin/setup`.
+The GitHub Actions CI (`.github/workflows/ci.yml`) runs these tests (`bin/check` and `bin/compare` against a fake Ollama) and checks the compose files and `bin/setup`.
 
 # Upgrading
 
@@ -242,6 +265,7 @@ The downloaded models (`ollama/`) are kept between versions.
 # Keeping it up to date
 
 Dependabot (`.github/dependabot.yml`) opens a PR when there are new versions of the images in the compose files and of the Ruby gems.
+`bin/compare` pins the promptfoo version in the script: update it by hand (`npm view promptfoo version` shows the latest).
 Read the release notes before merging an Open WebUI upgrade, and follow the "Upgrading" steps above.
 
 # Troubleshooting

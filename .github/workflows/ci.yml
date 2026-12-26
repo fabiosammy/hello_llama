@@ -17,7 +17,13 @@ jobs:
         with:
           working-directory: ruby-ollama # reads .ruby-version
           bundler-cache: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # COMPARE_TEST: also runs bin/compare (promptfoo, downloaded by npx)
       - run: bundle exec ruby test/all.rb
+        env:
+          COMPARE_TEST: 1
 
   compose:
     runs-on: ubuntu-latest
@@ -27,7 +33,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: bin/setup
         run: |
-          shellcheck bin/setup bin/example bin/check bin/pull bin/comfyui-download
+          shellcheck bin/setup bin/example bin/check bin/pull bin/compare bin/comfyui-download
           for gpu in cpu amd nvidia; do bin/setup "$gpu"; done
           grep -qE '^WEBUI_SECRET_KEY=[0-9a-f]{64}$' .env
           # no GPU memory found on the runner: the smallest tier and Ollama's memory savers
