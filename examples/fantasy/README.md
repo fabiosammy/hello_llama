@@ -11,7 +11,7 @@ temperature 1 (varied prose; for fiction a low temperature makes it repetitive),
 16k of context, and a narrator system prompt that ends each scene with three options.
 
 ```bash
-docker compose exec ollama ollama pull gemma4:e4b
+bin/pull gemma4:e4b   # or bin/pull: the models of your MODEL_TIER
 ```
 
 ## Scripts

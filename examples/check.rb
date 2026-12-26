@@ -161,7 +161,7 @@ wanted.each do |model, users|
     REPORT.warning "#{model} is not pulled (#{users})"
   end
 end
-puts "     Pull: for m in #{missing.join(' ')}; do docker compose exec ollama ollama pull \"$m\"; done" if missing.any?
+puts "     Pull them: bin/pull" if missing.any?
 
 models = ARGV.empty? ? by_model.keys.select { |m| pulled?(pulled, m) } : ARGV
 loaded = api.running_models["models"].to_a.map { |m| m["name"] }

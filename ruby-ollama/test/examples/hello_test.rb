@@ -53,7 +53,7 @@ class HelloExampleTest < Minitest::Test
     assert_equal false, creates['storyteller']['stream']
     refute creates['assistant'].key?('parameters')
     assert_includes out, 'skip code-reviewer: qwen2.5-coder:7b is not pulled'
-    assert_includes out, 'ollama pull qwen2.5-coder:7b'
+    assert_includes out, 'Pull them: bin/pull qwen2.5-coder:7b'
     refute_includes out, 'muse-glimmer-lite'
   end
 end

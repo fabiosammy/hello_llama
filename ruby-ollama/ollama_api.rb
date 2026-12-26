@@ -74,6 +74,13 @@ class OllamaAPI
     response
   end
 
+  # Downloads a model, like `ollama pull`: https://github.com/ollama/ollama/blob/main/docs/api.md#pull-a-model
+  # Yields each progress chunk ({ "status" => "pulling ...", "completed" => ..., "total" => ... })
+  # and returns the last one ({ "status" => "success" }). A failure raises Error.
+  def pull(name, &block)
+    post("/api/pull", { model: name, stream: true }, &block)
+  end
+
   # https://github.com/ollama/ollama/blob/main/docs/api.md#generate-embeddings
   # input: a String or an Array of them; returns one vector (Array of Float) per input.
   def embed(input, model: EMBED_MODEL)

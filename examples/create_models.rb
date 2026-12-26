@@ -19,4 +19,4 @@ Modelfile.all.reject(&:file?).each do |mf|
   api.create(mf.name, from: mf.from, system: mf.system, parameters: mf.options.empty? ? nil : mf.options)
   puts "ok   #{mf.name} <- #{mf.from}"
 end
-missing.uniq.each { |m| puts "Pull it: docker compose exec ollama ollama pull #{m}" }
+puts "Pull them: bin/pull #{missing.uniq.join(' ')}" if missing.any?

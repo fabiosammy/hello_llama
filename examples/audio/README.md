@@ -11,7 +11,7 @@ Ollama's other speech model, `phonon`, **only runs on Apple Silicon** (its
 packages are MLX).
 
 ```bash
-docker compose exec ollama ollama pull lfm3-audio
+bin/pull lfm3-audio
 docker compose exec ollama ollama show lfm3-audio    # capabilities: audio, speech
 ```
 
