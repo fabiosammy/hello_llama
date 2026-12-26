@@ -49,6 +49,9 @@ The scripts talk to `localhost:11434`; set `OLLAMA_HOST=host:port` for another
 Ollama. They need Ruby 4 on your machine (`ruby-ollama/.ruby-version`) and a
 `bundle install` in `ruby-ollama/` once.
 
+`bin/check` shows which models of your tier are missing and how fast each one
+runs here (see the main README).
+
 Each script unloads the models it no longer needs, so a modest GPU holds one
 at a time (`docker compose exec ollama ollama ps` shows what is loaded).
 

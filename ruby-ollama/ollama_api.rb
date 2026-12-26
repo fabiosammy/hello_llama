@@ -17,6 +17,11 @@ class OllamaAPI
     @api_url = "http://#{@host}:#{@port}"
   end
 
+  # Where it talks to Ollama, e.g. "http://localhost:11434".
+  def url
+    @api_url
+  end
+
   # https://github.com/ollama/ollama/blob/main/docs/api.md#generate-a-completion
   # think: true makes reasoning models (qwen3, deepseek-r1, ...) return their
   # reasoning in the "thinking" field, apart from the "response". Models with

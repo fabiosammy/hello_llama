@@ -84,7 +84,7 @@ bin/setup          # detects the GPU; or: bin/setup amd | nvidia | cpu
 It also shows the GPU, its memory, compute capability and driver, the RAM and the free disk, and warns about known problems (an old driver, a GPU CUDA 13 no longer supports). Then it fits the setup to the GPU memory:
 
 * `MODEL_TIER`: `8gb`, `6gb` or `4gb` (a 4 GB GPU or the CPU). Each Modelfile in `models/` has its 8 GB model in `FROM` and a smaller one per tier (`# tier 6gb: gemma4:e2b`); the examples use the model of your tier, and `bin/setup` lists them with the command to pull them.
-* Under 9 GB and on the CPU, Ollama's memory savers: `OLLAMA_NUM_PARALLEL=1` (every parallel request gets its own context memory), flash attention and a `q8_0` K/V cache (half the memory of the context, little quality loss).
+* Under 9 GB and on the CPU, Ollama's memory savers: `OLLAMA_NUM_PARALLEL=1` (every parallel request gets its own context memory), flash attention and a `q8_0` K/V cache (half the memory of the context, little quality loss); `bin/check` confirms Ollama got them.
 * On 6 GB or less, `COMFYUI_ARGS=--lowvram` for images and video.
 
 Running it again keeps the key and every value you set by hand, and updates the rest.
@@ -108,6 +108,14 @@ The qwen3 model for chat (about 5GB, fits a 6GB/8GB laptop GPU), the qwen2.5-cod
 If you have more VRAM, try `qwen3:14b` or `gemma4:12b` for chat and `qwen2.5-coder:7b-base` for autocomplete.
 
 You can check more models here: [https://ollama.com/library](https://ollama.com/library)
+
+Then check the machine with the services running:
+
+```bash
+bin/check          # or: bin/check qwen3:4b gemma4:e2b   or: MODEL_TIER=4gb bin/check
+```
+
+It says whether Ollama answers and runs with the memory savers of `.env` (from its log: it warns when the container was not recreated after a change, or when the GPU does not support flash attention), which models of your `MODEL_TIER` are missing, and, for each pulled one, the load time, the prompt and answer speed in tokens per second, and how much of it fits in the GPU at the context of its Modelfile (below 100%, the rest runs on the CPU). It also tries the embeddings, the voice and ComfyUI when they are there. It unloads the loaded models first, to measure one model at a time, and exits 1 when something fails.
 
 Then, go to [http://localhost:8080](http://localhost:8080) and setup your account and then start using ollama after selecting the model on the list in the left upper corner.
 
@@ -231,7 +239,7 @@ The client uses `OLLAMA_HOST` (`host:port`), like the `ollama` CLI, when it is s
 
 [`examples/`](examples/README.md) has one folder per kind of task, with the models that fit a 4–8 GB GPU (by `MODEL_TIER`), their settings and Ruby scripts to try them: `bin/example hello.rb`.
 
-The GitHub Actions CI (`.github/workflows/ci.yml`) runs these tests and checks the compose files and `bin/setup`.
+The GitHub Actions CI (`.github/workflows/ci.yml`) runs these tests (`bin/check` against a fake Ollama) and checks the compose files and `bin/setup`.
 
 # Upgrading
 

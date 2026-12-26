@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Checks this machine with the services running: Ollama and its memory savers,
+# the models of your MODEL_TIER, the speed of each one and how much of it fits in
+# the GPU, the embeddings, the voice and ComfyUI. See examples/check.rb.
+# Usage: bin/check [model ...]   (no model: those of your MODEL_TIER)
+set -euo pipefail
+exec "$(dirname "$0")/example" check.rb "$@"
