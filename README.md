@@ -119,11 +119,11 @@ It says whether Ollama answers and runs with the memory savers of `.env` (from i
 
 ```bash
 bin/pull qwen3:4b gemma4:e2b llama3.2:3b     # the models, and qwen3:4b, the judge
-bin/compare qwen3:4b gemma4:e2b llama3.2:3b  # a table in the terminal, then:
+bin/compare qwen3:4b gemma4:e2b llama3.2:3b  # a table in the terminal (no models: those of your MODEL_TIER)
 bin/compare view                             # the answers side by side in the browser
 ```
 
-* The tasks are in [`compare/tests.yaml`](compare/tests.yaml): a sum, a code review, an essay grade, a cited answer from the science sources, a fantasy scene, some of them in Portuguese. Each one runs with the system prompt and the parameters of its Modelfile in `models/`, the same as the examples. Add your own tasks there: they say more about your use than any public benchmark.
+* The tasks are in [`compare/tests.yaml`](compare/tests.yaml): a sum, a code review, an essay grade, a cited answer from the science sources, a fantasy scene, some of them in Portuguese. Each one runs with the system prompt and the parameters of its Modelfile in `models/`, through the Ruby client, the same as the examples (`compare/provider.rb`). Add your own tasks there: they say more about your use than any public benchmark.
 * Each answer gets checks: plain ones (the right time, the three options of the scene, valid JSON for the essay) and `llm-rubric`, where a local model grades the answer. That judge is small (`qwen3:4b`, `GRADER=qwen3:8b bin/compare ...` for a better one), so read the answers yourself before choosing.
 * One request at a time, so the times mean something; Ollama may still swap models between tasks when they do not fit together in the GPU.
 * Everything stays on your machine: no telemetry and no sharing (`bin/compare` turns them off). Any `promptfoo eval` option works after the models, e.g. `bin/compare qwen3:4b --repeat 3`.
@@ -265,7 +265,7 @@ The downloaded models (`ollama/`) are kept between versions.
 # Keeping it up to date
 
 Dependabot (`.github/dependabot.yml`) opens a PR when there are new versions of the images in the compose files and of the Ruby gems.
-`bin/compare` pins the promptfoo version in the script: update it by hand (`npm view promptfoo version` shows the latest).
+`bin/compare` pins the promptfoo version in `examples/compare.rb`: update it by hand (`npm view promptfoo version` shows the latest).
 Read the release notes before merging an Open WebUI upgrade, and follow the "Upgrading" steps above.
 
 # Troubleshooting

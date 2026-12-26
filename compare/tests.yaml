@@ -1,5 +1,6 @@
-# The tasks of the examples, for bin/compare (promptfooconfig.js). Each one runs
-# with the system prompt and the parameters of the Modelfile in vars.role.
+# The tasks of the examples, for bin/compare (examples/compare.rb). Each one runs
+# with the system prompt and the parameters of the Modelfile in vars.role
+# (provider.rb).
 #
 # vars: role (a Modelfile of models/), task (the user's message), and
 #   sources: files of examples/science/sources, "kv-cache, moe" (science-writer)

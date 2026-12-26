@@ -1,39 +1,7 @@
 #!/usr/bin/env bash
 # Runs the examples' tasks on several models with promptfoo (needs Node.js 20+)
-# and shows the answers side by side, with checks. See compare/promptfooconfig.js.
-# Usage: bin/compare [model ...] [promptfoo eval options]   e.g. bin/compare qwen3:4b gemma4:e2b
-#        GRADER=qwen3:8b bin/compare ...                    another judge for llm-rubric
+# and shows the answers side by side. See examples/compare.rb.
+# Usage: bin/compare [model ...] [promptfoo eval options]   (no model: those of your MODEL_TIER)
 #        bin/compare view                                   the results in the browser
 set -euo pipefail
-promptfoo=promptfoo@0.128.0
-cd "$(dirname "$0")/../compare"
-
-if ! command -v npx >/dev/null; then
-  echo "bin/compare needs Node.js 20 or newer (npx): https://nodejs.org" >&2
-  exit 1
-fi
-
-# Ollama's address from OLLAMA_HOST, like the ollama CLI and the Ruby examples
-host="${OLLAMA_HOST:-localhost:11434}"
-host="${host#*://}"
-host="${host%/}"
-case "$host" in *:*) ;; *) host="$host:11434" ;; esac
-export OLLAMA_BASE_URL="${OLLAMA_BASE_URL:-http://$host}"
-# Everything stays on this machine
-export PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_SHARING=1 PROMPTFOO_DISABLE_UPDATE=1
-
-if [ "${1:-}" = view ]; then
-  shift
-  exec npx -y "$promptfoo" view "$@"
-fi
-
-models=()
-while [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; do
-  models+=("$1")
-  shift
-done
-# The models to compare (promptfooconfig.js reads COMPARE_MODELS)
-if [ ${#models[@]} -gt 0 ]; then
-  export COMPARE_MODELS="${models[*]}"
-fi
-exec npx -y "$promptfoo" eval "$@"
+exec "$(dirname "$0")/example" compare.rb "$@"

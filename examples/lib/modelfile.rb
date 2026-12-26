@@ -36,9 +36,9 @@ class Modelfile
     @from = tiers.fetch(tier, @from)
   end
 
-  # The system prompt as the first chat message.
+  # The system prompt as the first chat message (none without a SYSTEM).
   def messages(*rest)
-    [{ role: "system", content: system }, *rest]
+    system ? [{ role: "system", content: system }, *rest] : rest
   end
 
   # FROM a GGUF file (muse-glimmer-lite) instead of a model of the Ollama library.
