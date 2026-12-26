@@ -18,7 +18,7 @@ Take a look on the presentation about this project:
 `docker-compose.yaml` runs everything on the CPU (slow, but works anywhere). For a GPU, an override file goes on top of it:
 
 - For NVIDIA: `docker-compose-nvidia.yaml` (prepare the environment below first)
-- For AMD: `docker-compose-amd.yaml` (ROCm; for a card other than an RDNA2 like the RX 6600M, set `HSA_OVERRIDE_GFX_VERSION` in `.env`)
+- For AMD: `docker-compose-amd.yaml` (ROCm; `bin/setup` reads the GPU's GFX version and sets `HSA_OVERRIDE_GFX_VERSION` in `.env`, so ROCm accepts a card it does not list, like the RX 6600M, as the closest one it does)
 
 `bin/setup` detects the GPU and writes the choice (`COMPOSE_FILE`) to `.env`, so every command below is just `docker compose ...`.
 
@@ -269,8 +269,3 @@ Read the release notes before merging an Open WebUI upgrade, and follow the "Upg
 # Troubleshooting
 
 * you can check the files on [https://github.com/open-webui/open-webui](https://github.com/open-webui/open-webui) to see if anythings there help you own setup
-
-# TODO:
-
-* Detect the AMD GFX version for `HSA_OVERRIDE_GFX_VERSION` in `bin/setup` (today it assumes RDNA2).
-

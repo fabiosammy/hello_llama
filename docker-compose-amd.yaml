@@ -3,8 +3,10 @@ services:
   ollama:
     image: ollama/ollama:0.40.25-rocm
     environment:
-      # 10.3.0 makes ROCm accept RDNA2 cards it does not list, like the RX 6600M.
-      - 'HSA_OVERRIDE_GFX_VERSION=${HSA_OVERRIDE_GFX_VERSION:-10.3.0}'
+      # Makes ROCm accept a card it does not list as a close one it does; bin/setup
+      # sets it from the GPU (empty for a card ROCm lists). Not in .env at all:
+      # 10.3.0, for RDNA2 cards like the RX 6600M.
+      - 'HSA_OVERRIDE_GFX_VERSION=${HSA_OVERRIDE_GFX_VERSION-10.3.0}'
     devices:
       - /dev/kfd:/dev/kfd
       - /dev/dri:/dev/dri
@@ -13,7 +15,7 @@ services:
     # rocm6: the ComfyUI image its author recommends for RDNA2 cards (RX 6000).
     image: yanwk/comfyui-boot:rocm6
     environment:
-      - 'HSA_OVERRIDE_GFX_VERSION=${HSA_OVERRIDE_GFX_VERSION:-10.3.0}'
+      - 'HSA_OVERRIDE_GFX_VERSION=${HSA_OVERRIDE_GFX_VERSION-10.3.0}'
     devices:
       - /dev/kfd:/dev/kfd
       - /dev/dri:/dev/dri
