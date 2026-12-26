@@ -4,6 +4,8 @@
 # - COMFYUI_IMAGE (NVIDIA): CUDA 13.2 for RTX 20xx/GTX 16xx and newer, CUDA 12.6 for
 #   GTX 10xx and older (CUDA 13 dropped Maxwell, Pascal and Volta)
 # - COMFYUI_ARGS=--lowvram on GPUs with 6 GB or less
+# - HSA_OVERRIDE_GFX_VERSION (AMD): from the GPU's GFX version, so ROCm accepts a
+#   card it does not list as the closest one it does (gfx1032 runs as gfx1030)
 # - MODEL_TIER (8gb, 6gb or 4gb): which model each example uses, from the
 #   "# tier" lines of models/*.Modelfile
 # - on GPUs under 9 GB and on the CPU, Ollama's memory savers: one request at a time,
@@ -14,6 +16,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SYSFS_DRM="${SYSFS_DRM:-/sys/class/drm}"
+KFD_NODES="${KFD_NODES:-/sys/class/kfd/kfd/topology/nodes}"
 
 # name, memory.total (MiB), compute_cap, driver_version of the first NVIDIA GPU
 nvidia_info=""
@@ -64,6 +67,12 @@ default_var() {
   fi
 }
 
+# gfx_name VERSION: the gfx_target_version of the kfd topology as LLVM names it
+# (100302 -> gfx1032, 90012 -> gfx90c)
+gfx_name() {
+  printf 'gfx%d%x%x' $(( $1 / 10000 )) $(( $1 / 100 % 100 )) $(( $1 % 100 ))
+}
+
 warnings=()
 vram_mb=0
 case "$gpu" in
@@ -98,7 +107,40 @@ case "$gpu" in
       mb=$(( $(cat "$f") / 1048576 ))
       [ "$mb" -gt "$vram_mb" ] && vram_mb=$mb
     done
-    echo "GPU: AMD, ${vram_mb} MiB"
+    # The GPU with the most SIMDs: a laptop's discrete GPU, not the one in the CPU
+    gfx=0; simds=-1; others=()
+    for f in "$KFD_NODES"/*/properties; do
+      [ -r "$f" ] || continue
+      v="$(awk '$1 == "gfx_target_version" { print $2 }' "$f")"
+      s="$(awk '$1 == "simd_count" { print $2 }' "$f")"
+      [ "${v:-0}" -gt 0 ] || continue # a CPU node
+      if [ "${s:-0}" -gt "$simds" ]; then
+        [ "$gfx" -gt 0 ] && others+=("$(gfx_name "$gfx")")
+        gfx=$v; simds=${s:-0}
+      else
+        others+=("$(gfx_name "$v")")
+      fi
+    done
+    if [ "$gfx" -eq 0 ]; then
+      echo "GPU: AMD, ${vram_mb} MiB"
+      warnings+=("Could not read the GFX version from $KFD_NODES (is the amdgpu driver loaded?): ROCm will assume an RDNA2 card (HSA_OVERRIDE_GFX_VERSION=10.3.0).")
+    else
+      name="$(gfx_name "$gfx")"
+      also=""
+      [ ${#others[@]} -eq 0 ] || also=" (also ${others[*]}, left out)"
+      echo "GPU: AMD $name, ${vram_mb} MiB$also"
+      # ROCm's own list (Ollama's ROCm build): no override. Others run as the
+      # closest one of their family.
+      case "$name" in
+        gfx900|gfx906|gfx908|gfx90a|gfx94[012]|gfx1010|gfx1012|gfx1030|gfx110[012]|gfx1151|gfx120[01])
+          default_var HSA_OVERRIDE_GFX_VERSION "" "$name is in ROCm's list: no override" ;;
+        gfx90?)  default_var HSA_OVERRIDE_GFX_VERSION 9.0.0 "$name runs as gfx900" ;;
+        gfx101?) default_var HSA_OVERRIDE_GFX_VERSION 10.1.0 "$name runs as gfx1010" ;;
+        gfx103?) default_var HSA_OVERRIDE_GFX_VERSION 10.3.0 "$name runs as gfx1030 (RDNA2)" ;;
+        gfx11??) default_var HSA_OVERRIDE_GFX_VERSION 11.0.0 "$name runs as gfx1100 (RDNA3)" ;;
+        *) warnings+=("ROCm does not know $name: Ollama may run on the CPU. Set HSA_OVERRIDE_GFX_VERSION in .env to the closest GPU ROCm supports.") ;;
+      esac
+    fi
     ;;
   cpu)
     echo "GPU: none (everything runs on the CPU)"

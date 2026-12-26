@@ -3,11 +3,12 @@ require 'open3'
 require 'tmpdir'
 require 'fileutils'
 
-# Runs bin/setup in a copy of the project, with a fake nvidia-smi (or AMD sysfs).
+# Runs bin/setup in a copy of the project, with a fake nvidia-smi (or AMD sysfs and
+# kfd topology: kfd_nodes is [[gfx_target_version, simd_count], ...], node 0 the CPU).
 class SetupTest < Minitest::Test
   ROOT = File.expand_path('../..', __dir__)
 
-  def setup_run(*args, nvidia: nil, amd_vram_bytes: nil, env_lines: nil)
+  def setup_run(*args, nvidia: nil, amd_vram_bytes: nil, kfd_nodes: nil, env_lines: nil)
     Dir.mktmpdir do |dir|
       FileUtils.mkdir_p(File.join(dir, 'bin'))
       FileUtils.cp(File.join(ROOT, 'bin/setup'), File.join(dir, 'bin/setup'))
@@ -25,7 +26,12 @@ class SetupTest < Minitest::Test
         FileUtils.mkdir_p(File.join(sysfs, 'card1/device'))
         File.write(File.join(sysfs, 'card1/device/mem_info_vram_total'), amd_vram_bytes.to_s)
       end
-      out, err, status = Open3.capture3({ 'PATH' => "#{fake_bin}:#{ENV.fetch('PATH')}", 'SYSFS_DRM' => sysfs },
+      kfd = File.join(dir, 'kfd')
+      [[0, 0], *kfd_nodes].each_with_index do |(version, simds), i|
+        FileUtils.mkdir_p(File.join(kfd, i.to_s))
+        File.write(File.join(kfd, i.to_s, 'properties'), "cpu_cores_count 0\nsimd_count #{simds}\ngfx_target_version #{version}\n")
+      end
+      out, err, status = Open3.capture3({ 'PATH' => "#{fake_bin}:#{ENV.fetch('PATH')}", 'SYSFS_DRM' => sysfs, 'KFD_NODES' => kfd },
                                         File.join(dir, 'bin/setup'), *args)
       assert status.success?, err
       env = File.read(File.join(dir, '.env')).lines.grep(/^[A-Z_]+=/).to_h { |l| l.chomp.split('=', 2) }
@@ -92,12 +98,51 @@ class SetupTest < Minitest::Test
   end
 
   def test_amd_reads_vram_from_sysfs
-    out, _err, env = setup_run('amd', amd_vram_bytes: 8_573_157_376)
+    out, err, env = setup_run('amd', amd_vram_bytes: 8_573_157_376)
 
     assert_includes out, 'GPU: AMD, 8176 MiB'
     assert_equal 'docker-compose.yaml:docker-compose-amd.yaml', env['COMPOSE_FILE']
     assert_nil env['COMFYUI_ARGS']
     assert_equal '8gb', env['MODEL_TIER']
+    # no kfd topology: the compose default (10.3.0) stays
+    assert_nil env['HSA_OVERRIDE_GFX_VERSION']
+    assert_match(/Could not read the GFX version/, err)
+  end
+
+  def test_rx_6600m_laptop_runs_as_gfx1030_and_ignores_the_igpu
+    out, err, env = setup_run('amd', amd_vram_bytes: 8_573_157_376, kfd_nodes: [[90_012, 8], [100_302, 56]])
+
+    assert_includes out, 'GPU: AMD gfx1032, 8176 MiB (also gfx90c, left out)'
+    assert_equal '10.3.0', env['HSA_OVERRIDE_GFX_VERSION']
+    assert_includes out, 'HSA_OVERRIDE_GFX_VERSION=10.3.0 (gfx1032 runs as gfx1030 (RDNA2))'
+    refute_match(/GFX/, err)
+  end
+
+  def test_amd_card_rocm_lists_gets_no_override
+    out, _err, env = setup_run('amd', amd_vram_bytes: 17_163_091_968, kfd_nodes: [[110_000, 192]])
+
+    assert_includes out, 'GPU: AMD gfx1100, 16368 MiB'
+    assert_equal '', env['HSA_OVERRIDE_GFX_VERSION']
+    assert_includes out, "gfx1100 is in ROCm's list: no override"
+  end
+
+  def test_amd_rdna3_igpu_and_vega_apu
+    _out, _err, env = setup_run('amd', amd_vram_bytes: 4_294_967_296, kfd_nodes: [[110_003, 24]])
+    assert_equal '11.0.0', env['HSA_OVERRIDE_GFX_VERSION']
+
+    _out, _err, env = setup_run('amd', amd_vram_bytes: 2_147_483_648, kfd_nodes: [[90_012, 14]])
+    assert_equal '9.0.0', env['HSA_OVERRIDE_GFX_VERSION']
+  end
+
+  def test_amd_unknown_gfx_warns_and_keeps_a_value_set_by_hand
+    _out, err, env = setup_run('amd', amd_vram_bytes: 8_573_157_376, kfd_nodes: [[80_003, 64]])
+    assert_nil env['HSA_OVERRIDE_GFX_VERSION']
+    assert_match(/ROCm does not know gfx803/, err)
+
+    out, _err, env = setup_run('amd', amd_vram_bytes: 8_573_157_376, kfd_nodes: [[100_302, 56]],
+                                      env_lines: "HSA_OVERRIDE_GFX_VERSION=10.3.1\n")
+    assert_equal '10.3.1', env['HSA_OVERRIDE_GFX_VERSION']
+    assert_includes out, 'HSA_OVERRIDE_GFX_VERSION: kept (10.3.1)'
   end
 
   def test_cpu

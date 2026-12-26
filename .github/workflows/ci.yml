@@ -43,6 +43,8 @@ jobs:
           # the AMD override adds its env var without dropping the base one
           docker compose -f docker-compose.yaml -f docker-compose-amd.yaml config | grep -q 'OLLAMA_CONTEXT_LENGTH'
           docker compose -f docker-compose.yaml -f docker-compose-amd.yaml config | grep -q 'HSA_OVERRIDE_GFX_VERSION: 10.3.0'
+          # an empty value in .env (a card ROCm lists) means no override
+          HSA_OVERRIDE_GFX_VERSION= docker compose -f docker-compose.yaml -f docker-compose-amd.yaml config | grep -q 'HSA_OVERRIDE_GFX_VERSION: ""'
           # the models folder is mounted for `ollama create`, and the memory savers are passed on
           docker compose -f docker-compose.yaml config | grep -q 'target: /models'
           docker compose -f docker-compose.yaml config | grep -q 'OLLAMA_KV_CACHE_TYPE'
