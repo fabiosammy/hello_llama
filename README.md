@@ -4,6 +4,21 @@ Local language models on a modest machine: [Ollama](https://ollama.com) and [Ope
 
 <img src="./readme/webui-screenshot.png">
 
+# What it is, and what it is not
+
+hello_llama is a hands-on guide in a repository. It takes one machine with a modest GPU (NVIDIA or AMD) from the install to choosing a model. It measures that machine with `bin/check` and `bin/compare`, and it shows real tasks with settings sized for 4–8 GB. The code is small on purpose: read it, copy what you need, change it.
+
+It is not:
+
+* **A platform with many services.** There is one stack: Ollama and Open WebUI, plus ComfyUI and voice when you turn them on. To swap backends (llama.cpp, vLLM) and frontends with one command, use [Harbor](https://github.com/av/harbor).
+* **An automation or RAG platform.** It has no workflows, vector database or agents. For those, see [n8n's self-hosted AI starter kit](https://github.com/n8n-io/self-hosted-ai-starter-kit) or [local-ai-packaged](https://github.com/coleam00/local-ai-packaged) (n8n, Supabase, Qdrant, Flowise, Langfuse...).
+* **A desktop app.** It needs a terminal and Docker on Linux. Without them, try [LM Studio](https://lmstudio.ai), which tells you whether a model fits before you download it, [Jan](https://jan.ai), or [AnythingLLM](https://anythingllm.com) for chatting with your documents.
+* **A server for other people.** It is one person's machine: the ports listen on localhost, and the Ollama API has no authentication (see [Security](#security)).
+* **A Ruby gem.** `ruby-ollama` has no dependencies and covers only what the examples use. For a complete client, use [ollama-ruby](https://github.com/flori/ollama-ruby). For one API over many providers, Ollama included, use [RubyLLM](https://rubyllm.com).
+* **A benchmark or a leaderboard.** `bin/check` and `bin/compare` measure your machine on your tasks, so the numbers do not carry over to other machines. To guess before you download or buy:
+  * VRAM calculators such as [modelfit.io](https://modelfit.io) or [llmhardware.io](https://www.llmhardware.io).
+  * Speed across GPUs: [LocalScore](https://www.localscore.ai) or [geerlingguy/ai-benchmarks](https://github.com/geerlingguy/ai-benchmarks).
+
 # Quick start
 
 ```bash
