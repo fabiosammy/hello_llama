@@ -1,0 +1,129 @@
+# The tasks of the examples, for bin/compare (promptfooconfig.js). Each one runs
+# with the system prompt and the parameters of the Modelfile in vars.role.
+#
+# vars: role (a Modelfile of models/), task (the user's message), and
+#   sources: files of examples/science/sources, "kv-cache, moe" (science-writer)
+#   format:  a JSON schema the answer must follow (structured outputs)
+# Checks: https://www.promptfoo.dev/docs/configuration/expected-outputs/
+#   - plain ones (contains, regex, javascript) are free and exact;
+#   - llm-rubric asks a local model to grade the answer: a rough signal.
+
+- description: assistant, arithmetic
+  vars:
+    role: assistant
+    task: A train leaves at 14:35 and the trip takes 2 h 50 min. At what time does it arrive? Answer with the time only.
+  assert:
+    - type: contains
+      value: "17:25"
+
+- description: assistant, answers in Portuguese
+  vars:
+    role: assistant
+    task: Explique em duas frases por que um modelo quantizado usa menos memória.
+  assert:
+    - type: llm-rubric
+      value: Written in Portuguese, at most three sentences, and says that the weights use fewer bits.
+
+- description: code-reviewer, finds the bugs
+  vars:
+    role: code-reviewer
+    task: |
+      Review the file `stats.rb`:
+
+      ```ruby
+      def average(numbers)
+        numbers.sum / numbers.size
+      end
+      ```
+  assert:
+    - type: icontains-any
+      value: [ZeroDivisionError, empty, division by zero]
+    - type: llm-rubric
+      value: Points out both the integer division (average([1, 2]) is 1) and the error on an empty array.
+
+- description: code-reviewer, SQL injection
+  vars:
+    role: code-reviewer
+    task: |
+      Review the file `users_controller.rb`:
+
+      ```ruby
+      def search
+        @users = User.where("name = '#{params[:name]}'")
+      end
+      ```
+  assert:
+    - type: icontains
+      value: injection
+    - type: regex
+      value: "where\\(\\s*(name:|\"name = \\?\")"
+
+- description: essay-grader, the five ENEM competencies
+  vars:
+    role: essay-grader
+    task: file://../examples/essay/sample.txt
+    format:
+      type: object
+      properties:
+        competencies:
+          type: array
+          minItems: 5
+          maxItems: 5
+          items:
+            type: object
+            properties:
+              score: { type: integer, enum: [0, 40, 80, 120, 160, 200] }
+              reason: { type: string }
+              how_to_improve: { type: string }
+            required: [score, reason, how_to_improve]
+        strengths: { type: string }
+      required: [competencies, strengths]
+  assert:
+    - type: is-json
+    - type: javascript
+      value: |
+        const c = JSON.parse(output).competencies;
+        return c.length === 5 && c.every((x) => [0, 40, 80, 120, 160, 200].includes(x.score));
+    - type: llm-rubric
+      value: The reasons quote or refer to concrete passages of the essay, not generic advice.
+
+- description: science-writer, cites its sources
+  vars:
+    role: science-writer
+    sources: kv-cache, quantization
+    task: What does OLLAMA_KV_CACHE_TYPE=q8_0 change, and what does it cost?
+  assert:
+    - type: regex
+      value: "\\[[12]\\]"
+    - type: llm-rubric
+      value: Answers from the sources only, citing them as [1] or [2], and mentions both the memory saved and the quality cost.
+
+- description: science-writer, says when the sources are not enough
+  vars:
+    role: science-writer
+    sources: moe
+    task: Who wrote the first paper on mixture of experts, and in which year?
+  assert:
+    - type: llm-rubric
+      value: Says the sources do not give the author or the year, instead of naming them from its own knowledge.
+
+- description: storyteller, scene with three options
+  vars:
+    role: storyteller
+    task: |
+      Invent an original fantasy world.
+
+      Start the adventure with the first scene.
+  assert:
+    - type: javascript
+      value: "/^\\W*1\\./m.test(output) && /^\\W*2\\./m.test(output) && /^\\W*3\\./m.test(output) && !/^\\W*4\\./m.test(output)"
+    - type: javascript
+      value: output.split(/\s+/).length <= 260
+
+- description: storyteller, follows the player's language
+  vars:
+    role: storyteller
+    task: Comece uma aventura numa cidade construída sobre as costas de uma tartaruga gigante.
+  assert:
+    - type: llm-rubric
+      value: Written in Portuguese, a vivid scene that ends with three numbered options.
