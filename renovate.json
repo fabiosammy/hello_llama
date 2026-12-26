@@ -1,0 +1,87 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Opens PRs when there are new versions of the images, Ruby, the gems, promptfoo, Node and the CI actions (README: Keeping it up to date).",
+  "extends": [
+    "config:recommended"
+  ],
+  "timezone": "America/Sao_Paulo",
+  "ignorePaths": [
+    "**/node_modules/**",
+    "**/vendor/**",
+    "**/test/**"
+  ],
+  "packageRules": [
+    {
+      "description": "Container images, in the compose files and in the README: one PR a week",
+      "matchDatasources": [
+        "docker"
+      ],
+      "groupName": "images",
+      "schedule": [
+        "* 0-5 * * 1"
+      ]
+    },
+    {
+      "description": "Ruby and the gems of ruby-ollama: one PR a month",
+      "matchManagers": [
+        "ruby-version",
+        "bundler"
+      ],
+      "groupName": "Ruby and gems",
+      "schedule": [
+        "* 0-5 1 * *"
+      ]
+    },
+    {
+      "description": "CI actions, Node and promptfoo (bin/compare): one PR a month",
+      "matchDatasources": [
+        "github-tags",
+        "github-releases",
+        "node-version",
+        "npm"
+      ],
+      "groupName": "CI and promptfoo",
+      "schedule": [
+        "* 0-5 1 * *"
+      ]
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "The Ollama version the README quotes",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^README\\.md$/"
+      ],
+      "matchStrings": [
+        "\\* Versions: Ollama `(?<currentValue>[^`]+)`"
+      ],
+      "depNameTemplate": "ollama/ollama",
+      "datasourceTemplate": "docker"
+    },
+    {
+      "description": "The Open WebUI version the README quotes",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^README\\.md$/"
+      ],
+      "matchStrings": [
+        "Open WebUI `(?<currentValue>[^`]+)` \\(pinned in the compose files\\)"
+      ],
+      "depNameTemplate": "ghcr.io/open-webui/open-webui",
+      "datasourceTemplate": "docker"
+    },
+    {
+      "description": "The promptfoo version bin/compare runs",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^examples\\/compare\\.rb$/"
+      ],
+      "matchStrings": [
+        "\"promptfoo@(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "promptfoo",
+      "datasourceTemplate": "npm"
+    }
+  ]
+}

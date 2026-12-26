@@ -279,8 +279,21 @@ The downloaded models (`ollama/`) are kept between versions.
 
 # Keeping it up to date
 
-Dependabot (`.github/dependabot.yml`) opens a PR when there are new versions of the images in the compose files and of the Ruby gems.
-`bin/compare` pins the promptfoo version in `examples/compare.rb`: update it by hand (`npm view promptfoo version` shows the latest).
+[Renovate](https://docs.renovatebot.com) (`renovate.json`) opens PRs when there are new versions:
+
+* The images in the compose files, and the versions this README quotes: one PR a week.
+* Ruby (`ruby-ollama/.ruby-version`) and the gems: one PR a month.
+* The CI actions, the CI's Node and the promptfoo version of `bin/compare` (`examples/compare.rb`): one PR a month.
+
+Its "Dependency Dashboard" issue lists everything that is out of date. Major versions come in PRs of their own.
+
+It does not cover:
+
+* The ComfyUI images. Their tags (`cpu`, `rocm6`, `cu132-slim`, `cu126-slim`) follow the latest build, so `docker compose pull` gets it.
+* The models. A new model is a choice, not an update: see [Comparing models](#comparing-models).
+
+To run it on a fork, install the [Renovate GitHub app](https://github.com/apps/renovate) on the repository. It is free, and Mend hosts it.
+
 Read the release notes before merging an Open WebUI upgrade, and follow the "Upgrading" steps above.
 
 # Troubleshooting
