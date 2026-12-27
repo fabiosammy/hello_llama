@@ -14,7 +14,7 @@ It is not:
 * **An automation or RAG platform.** It has no workflows, vector database or agents. For those, see [n8n's self-hosted AI starter kit](https://github.com/n8n-io/self-hosted-ai-starter-kit) or [local-ai-packaged](https://github.com/coleam00/local-ai-packaged) (n8n, Supabase, Qdrant, Flowise, Langfuse...).
 * **A desktop app.** It needs a terminal and Docker on Linux. Without them, try [LM Studio](https://lmstudio.ai), which tells you whether a model fits before you download it, [Jan](https://jan.ai), or [AnythingLLM](https://anythingllm.com) for chatting with your documents.
 * **A server for other people.** It is one person's machine: the ports listen on localhost, and the Ollama API has no authentication (see [Security](#security)).
-* **A Ruby gem.** `ruby-ollama` has no dependencies and covers only what the examples use. For a complete client, use [ollama-ruby](https://github.com/flori/ollama-ruby). For one API over many providers, Ollama included, use [RubyLLM](https://rubyllm.com).
+* **A Ruby gem.** `ruby-ollama` is one small file on top of httparty, and it covers only what the examples use. For a complete client, use [ollama-ruby](https://github.com/flori/ollama-ruby). For one API over many providers, Ollama included, use [RubyLLM](https://rubyllm.com).
 * **A benchmark or a leaderboard.** `bin/check` and `bin/compare` measure your machine on your tasks, so the numbers do not carry over to other machines. To guess before you download or buy:
   * VRAM calculators such as [modelfit.io](https://modelfit.io) or [llmhardware.io](https://www.llmhardware.io).
   * Speed across GPUs: [LocalScore](https://www.localscore.ai) or [geerlingguy/ai-benchmarks](https://github.com/geerlingguy/ai-benchmarks).
@@ -304,3 +304,7 @@ Read the release notes before merging an Open WebUI upgrade, and follow the "Upg
 * **Everybody was logged out of Open WebUI**: `WEBUI_SECRET_KEY` changed. Keep it stable (`bin/setup` never replaces it).
 * **The disk is full**: the models are in `ollama/`. `docker compose exec ollama ollama list` shows them with their sizes, `docker compose exec ollama ollama rm <model>` removes one.
 * Open WebUI problems: its issues and docs at [https://github.com/open-webui/open-webui](https://github.com/open-webui/open-webui).
+
+# License
+
+[MIT](LICENSE): the code, the scripts, the Modelfiles and the examples. The models, images and tools this project downloads have licenses of their own. Each model's page on [ollama.com/library](https://ollama.com/library) names its license.
